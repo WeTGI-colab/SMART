@@ -1,0 +1,15 @@
+# Local overrides to the SVIG-UK canonical variants list (Supplementary Table 3).
+#
+# Why this file exists separately: reference_lists/svig_uk_canonical_variants.tsv is a faithful
+# transcription of the published SVIG-UK table. Editing an assessment in place would
+# misrepresent the guideline. A laboratory that reaches a different conclusion from the same
+# evidence records it here, so the deviation is visible, attributable and reversible.
+#
+# The three entries below are classified Oncogenic by local assessment of the available
+# evidence; SVIG-UK assigns all three Likely Oncogenic. Matching is on gene + protein, as
+# for the canonical list itself.
+#
+gene	transcript	hgvsc	protein	assessment	reason
+CALR	NM_004343.4	c.1099_1150del	p.Leu367ThrfsTer46	Oncogenic	local assessment: CALR type 1
+CALR	NM_004343.4	c.1154_1155insTTGTC	p.Lys385AsnfsTer47	Oncogenic	local assessment: CALR type 2
+KIT	NM_000222.3	c.2466T>A/G	p.Asn822Lys	Oncogenic	local assessment

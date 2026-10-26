@@ -1,0 +1,20 @@
+##fileformat=VCFv4.2
+##FILTER=<ID=PASS,Description="All filters passed">
+##INFO=<ID=END,Number=1,Type=Integer,Description="End position of the variant">
+##INFO=<ID=TUMOUR_TYPE,Number=1,Type=String,Description="Tumour type for this variant, an OncoTree code">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic depths for the ref and alt alleles">
+##FORMAT=<ID=AF,Number=1,Type=Float,Description="Allele fraction in tumor">
+##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Total read depth">
+##contig=<ID=chr2,length=242193529>
+##contig=<ID=chr4,length=190214555>
+##contig=<ID=chr7,length=159345973>
+##contig=<ID=chr12,length=133275309>
+##contig=<ID=chr13,length=114364328>
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	TUMOR
+chr2	208248388	IDH1_R132H	C	T	100	PASS	TUMOUR_TYPE=AML	GT:AD:AF:DP	0/1:700,300:0.30:1000
+chr4	54733155	KIT_D816V	A	T	100	PASS	TUMOUR_TYPE=AML	GT:AD:AF:DP	0/1:700,300:0.30:1000
+chr7	55191822	EGFR_L858R	T	G	100	PASS	TUMOUR_TYPE=AML	GT:AD:AF:DP	0/1:700,300:0.30:1000
+chr7	140753336	BRAF_V600E	A	T	100	PASS	TUMOUR_TYPE=AML	GT:AD:AF:DP	0/1:700,300:0.30:1000
+chr12	25245351	KRAS_G12C	C	A	100	PASS	TUMOUR_TYPE=AML	GT:AD:AF:DP	0/1:700,300:0.30:1000
+chr13	28018505	FLT3_D835Y	C	A	100	PASS	TUMOUR_TYPE=AML	GT:AD:AF:DP	0/1:700,300:0.30:1000

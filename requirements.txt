@@ -1,0 +1,29 @@
+# SMART — Somatic Mutation Annotation and Reporting Tool
+# Python Dependencies (derived from environment.yml)
+
+pandas>=2.0
+# < 2 because tensorflow 2.15, which '--spliceai compute' needs, is built against the
+# NumPy 1.x ABI: with NumPy 2 installed, importing tensorflow fails with
+# 'numpy.core.umath failed to import'. pandas 2.x works with either.
+numpy>=1.24,<2
+matplotlib>=3.7
+seaborn>=0.13
+plotly>=5.0
+cyvcf2>=0.31
+requests>=2.31
+simplejson>=3.19
+click>=8.1
+coloredlogs>=15.0
+kaleido>=0.2
+orjson>=3.9
+pygments>=2.17
+pyyaml>=6.0
+
+# reportlab renders the verification report to PDF (scripts/verification_report.py). Pure
+# Python: no LaTeX, no headless browser and no system libraries, so the report can be produced
+# inside the image and on a server, not only on a laptop that happens to have a browser.
+reportlab>=4.0
+
+# Testing
+pytest>=7.4
+pytest-cov>=4.1
