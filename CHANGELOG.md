@@ -13,7 +13,7 @@ the repository between releases can see what is changing and why. An output file
 an unreleased version came from a development run, and the entry below is where to find out
 what that run did differently from the last published image.
 
-## [2.1.0] — unreleased (in development since 2026-10-13)
+## [2.1.0] — 2026-12-09 (in development from 2026-10-13)
 
 SMART stays an annotation pipeline (Tiers 1–3); classification is a separate output.
 
