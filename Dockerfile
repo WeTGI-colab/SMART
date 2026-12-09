@@ -10,10 +10,15 @@
 ARG BUILD_PLATFORM=linux/amd64
 ARG VEP_VERSION=114.0
 ARG GATK_VERSION=4.6.0.0
+# GATK publishes a single-architecture (amd64) image, so this stage stays on amd64 even in
+# an arm64 build. What the final stage takes from it is a Java tree -- the GATK jar plus its
+# wrapper -- and a jar does not care about the host architecture. It is only used for the
+# hg19->hg38 liftover, which '--no-liftover' skips.
+ARG GATK_PLATFORM=linux/amd64
 
 FROM --platform=${BUILD_PLATFORM} ensemblorg/ensembl-vep:release_${VEP_VERSION} AS vep-base
 
-FROM --platform=${BUILD_PLATFORM} broadinstitute/gatk:${GATK_VERSION} AS gatk-base
+FROM --platform=${GATK_PLATFORM} broadinstitute/gatk:${GATK_VERSION} AS gatk-base
 
 # ==============================================================================
 # Final stage: combine everything into one image
@@ -86,7 +91,25 @@ RUN pip3 install --no-cache-dir -r /tmp/requirements.txt && \
 # numpy produces an image where 'import tensorflow' fails with 'numpy.core.umath failed to
 # import', and the pipeline only discovers it at the point of scoring. This is what makes
 # '--spliceai compute' possible. See docs/spliceai_local.md.
-RUN pip3 install --no-cache-dir "tensorflow-cpu==2.15.*" "spliceai==1.3.1" && \
+#
+# The distribution differs by architecture, and only by architecture: 'tensorflow-cpu'
+# publishes no aarch64 wheel (2.15.1 ships x86_64 manylinux, macOS x86_64 and win_amd64
+# only), while plain 'tensorflow' does -- manylinux_2_17_aarch64. On arm64 the CPU build is
+# what plain 'tensorflow' already is, since there is no CUDA to leave out. Same version,
+# same model, same scores -- the SpliceAI columns came out bit-identical on the 93-variant
+# cohort.
+#
+# Running the amd64 image on an arm64 host costs about 1.8x, measured on identical work:
+# 860 model passes over the same 93 variants with --jobs 1, median 90 ms per pass emulated
+# against 51 ms native (means 98 and 56). An earlier 339 ms/pass figure from the 7,802
+# variant cohort was NOT emulation: that run had four chunks competing for a 7.7 GB Docker
+# VM, so it measured contention. Worth keeping the distinction, because the fix for 1.8x is
+# to build for the host and the fix for the other 6x is to stop over-subscribing --jobs.
+ARG TARGETARCH
+RUN TF_PKG="tensorflow-cpu==2.15.*"; \
+    if [ "${TARGETARCH:-amd64}" = "arm64" ]; then TF_PKG="tensorflow==2.15.*"; fi; \
+    echo "TARGETARCH=${TARGETARCH:-amd64} -> ${TF_PKG}" && \
+    pip3 install --no-cache-dir "$TF_PKG" "spliceai==1.3.1" && \
     python3 -c "import tensorflow, spliceai; print('tensorflow', tensorflow.__version__, 'ok')"
 
 # ---------- OncoKB Annotator ----------

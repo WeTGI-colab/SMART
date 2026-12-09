@@ -1135,6 +1135,34 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   (SVIG-UK canonical list, optional CGI catalogue references) compared by REVEL, with the
   O5/O7, O5/O8 and O5/O10 combination rules. New builder `utils/build_o5_references.py`.
 
+- **The image builds natively on arm64.** `tensorflow-cpu` publishes no aarch64 wheel —
+  2.15.1 ships x86_64 manylinux, macOS x86_64 and win_amd64 only — so an arm64 build failed
+  at the SpliceAI layer. Plain `tensorflow` does publish `manylinux_2_17_aarch64`, and on
+  arm64 it *is* the CPU build, because there is no CUDA to leave out. The package is now
+  chosen from `TARGETARCH`, so the same Dockerfile produces both architectures and nothing
+  changes for amd64. Same version, same model, same scores: the SpliceAI columns came out
+  bit-identical on the 93-variant cohort.
+
+  `broadinstitute/gatk` publishes amd64 only, so that stage is pinned to amd64 through a new
+  `GATK_PLATFORM` arg rather than following `BUILD_PLATFORM`. What the final stage takes from
+  it is a Java tree, and a jar does not care about the host architecture; it is used only for
+  the hg19→hg38 liftover, which `--no-liftover` skips.
+
+  Worth building for the host: running the amd64 image under emulation on an arm64 host costs
+  about **1.8x**, measured on identical work — 860 SpliceAI model passes over the same 93
+  variants with `--jobs 1`, median 90 ms per pass emulated against 51 ms native (means 98 and
+  56). An earlier 339 ms/pass figure from the 7,802-variant cohort was **not** emulation: that
+  run had four chunks competing for a 7.7 GB Docker VM, so it measured contention. The
+  distinction matters because the fix for 1.8x is to build for the host and the fix for the
+  other 6x is to stop over-subscribing `--jobs`.
+
+- **Laboratory data is kept out of the build context.** `SMART2_to_paper/`, `Results/` and the
+  `metrics` symlink are now in `.dockerignore`. None of them was ever `COPY`d into the image,
+  but without these lines the whole directory is still packed up and sent to the Docker
+  daemon — 56 MB of expert-classified laboratory data among it, and to a remote or `buildx`
+  builder that is a transfer off the machine. They were already in `.gitignore`; a build
+  context is the second way a directory leaves the laptop and it needs its own list.
+
 ## [2.0.0] — superseded, no separate entry
 
 **An image with this stamp exists**, so a MAF whose first line reads `#SMART_VERSION 2.0.0`

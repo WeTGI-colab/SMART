@@ -29,3 +29,15 @@ README.md
 
 # Local benchmarking tools and licensed data (never part of the image)
 external_tools/
+
+# Laboratory data and local working directories. None of these is COPYd into the image, but
+# without them here the whole directory is still packed up and sent to the Docker daemon as
+# build context -- 56 MB of WGLS expert classifications among it, and to a remote or buildx
+# builder that is a transfer off this machine. They are in .gitignore for the same reason;
+# a build context is the second way a directory leaves the laptop and it needs its own list.
+SMART2_to_paper/
+Results/
+# `metrics` is a symlink to ~/Library/Application Support/smart-traffic/metrics. Docker does
+# not follow a symlink that leaves the build context, so this is about the build failing
+# rather than about disclosure, but it has no business in the context either way.
+metrics
