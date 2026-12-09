@@ -886,6 +886,17 @@ def run(maf_path, refs, modules, out_path, cache_dir=None, sleep=0.2):
     NOT_FROM_CUSTOM = {"CLIN_SIG", "PHENO", "PUBMED", "SOMATIC"}
     groups["clinvar"] = [c for c in groups["clinvar"] if c not in NOT_FROM_CUSTOM]
 
+    # LOEUF is matched into two groups and must only stay in one. `gnomad` selects on the
+    # Config.yaml source, and LOEUF's source begins "gnomAD v4.1 gene constraint release", so
+    # `startswith("gnomAD")` claims it -- but check_gnomad asks VEP's REST *frequency*
+    # endpoint, which serves allele frequencies and knows nothing about gene constraint. It
+    # returned "" for every variant, so every row with a LOEUF value was a guaranteed
+    # MISMATCH: 31 of them, the only thing keeping run_all_verifications.sh non-zero. The
+    # LOEUF group checks the same column properly against
+    # gnomAD_constraints/loeuf_dataset_grch38.tsv.gz, which is where the value actually comes
+    # from, and passes.
+    groups["gnomad"] = [c for c in groups["gnomad"] if c != "LOEUF"]
+
     loeuf_table = load_loeuf(refs) if "loeuf" in modules else None
     genie_counts = load_genie_counts(refs) if "genie" in modules else None
     revel_hdr = tsv_header(refs, "revel") if "revel" in modules else None

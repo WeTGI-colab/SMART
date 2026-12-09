@@ -13,6 +13,26 @@ the repository between releases can see what is changing and why. An output file
 an unreleased version came from a development run, and the entry below is where to find out
 what that run did differently from the last published image.
 
+## [unreleased]
+
+### Fixed
+- **`run_all_verifications.sh` exited non-zero on a verifier bug, not a pipeline one.**
+  `verify_local_sources.py` sorted `LOEUF` into two groups at once. The `loeuf` group selects
+  by column name and checks the value against
+  `gnomAD_constraints/loeuf_dataset_grch38.tsv.gz`, which is where it comes from; it passed,
+  38 of 38. The `gnomad` group selects on the Config.yaml `source` string, and LOEUF's begins
+  "gnomAD v4.1 gene constraint release", so `startswith("gnomAD")` claimed it too — and that
+  group asks VEP's REST *frequency* endpoint, which serves allele frequencies and knows
+  nothing about gene constraint. It returned an empty string for every variant, so every row
+  carrying a LOEUF value was a guaranteed mismatch. 31 of them, and the only reason the suite
+  did not finish clean. LOEUF is now excluded from the `gnomad` group, the way VEP's own
+  fields are already excluded from `clinvar`. The suite reports 4,996 passes, 990 documented
+  skips and no mismatch in any module.
+
+  Worth fixing before anyone else runs it: the manuscript states that the validation suite is
+  in the repository, so a reviewer following that sentence would have hit a failure that said
+  nothing about SMART.
+
 ## [2.1.0] — 2026-12-09 (in development from 2026-10-13)
 
 SMART stays an annotation pipeline (Tiers 1–3); classification is a separate output.
