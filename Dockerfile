@@ -7,7 +7,6 @@
 #   Stage 3: Final image with all tools combined
 # ==============================================================================
 
-ARG BUILD_PLATFORM=linux/amd64
 ARG VEP_VERSION=114.0
 ARG GATK_VERSION=4.6.0.0
 # GATK publishes a single-architecture (amd64) image, so this stage stays on amd64 even in
@@ -16,14 +15,21 @@ ARG GATK_VERSION=4.6.0.0
 # hg19->hg38 liftover, which '--no-liftover' skips.
 ARG GATK_PLATFORM=linux/amd64
 
-FROM --platform=${BUILD_PLATFORM} ensemblorg/ensembl-vep:release_${VEP_VERSION} AS vep-base
+# No --platform here, deliberately: ensembl-vep and ubuntu both publish arm64 as well as
+# amd64, so each resolves to whatever is being built. That is what makes one Dockerfile
+# produce a multi-architecture image under `docker buildx build --platform a,b`. Forcing a
+# platform here, as this file used to with a BUILD_PLATFORM arg, puts amd64 base layers
+# inside the arm64 variant -- an image that reports arm64 and runs everything emulated.
+# A plain `docker build .` now builds for the host, which on Apple Silicon means a native
+# arm64 image rather than an emulated amd64 one.
+FROM ensemblorg/ensembl-vep:release_${VEP_VERSION} AS vep-base
 
 FROM --platform=${GATK_PLATFORM} broadinstitute/gatk:${GATK_VERSION} AS gatk-base
 
 # ==============================================================================
 # Final stage: combine everything into one image
 # ==============================================================================
-FROM --platform=${BUILD_PLATFORM} ubuntu:22.04
+FROM ubuntu:22.04
 
 ARG VEP_VERSION=114.0
 ARG GATK_VERSION=4.6.0.0

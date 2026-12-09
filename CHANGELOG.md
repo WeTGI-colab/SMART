@@ -1143,10 +1143,17 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   changes for amd64. Same version, same model, same scores: the SpliceAI columns came out
   bit-identical on the 93-variant cohort.
 
-  `broadinstitute/gatk` publishes amd64 only, so that stage is pinned to amd64 through a new
-  `GATK_PLATFORM` arg rather than following `BUILD_PLATFORM`. What the final stage takes from
-  it is a Java tree, and a jar does not care about the host architecture; it is used only for
-  the hg19→hg38 liftover, which `--no-liftover` skips.
+  The `BUILD_PLATFORM` arg is gone. It forced every `FROM` to amd64, which is the opposite of
+  what a multi-architecture build needs: each variant must resolve its own base layers, or the
+  arm64 image reports arm64 and runs amd64 layers under emulation. `ensembl-vep` and `ubuntu`
+  both publish arm64, so those `FROM` lines now carry no `--platform` at all. One consequence
+  worth knowing: a plain `docker build .` on Apple Silicon now produces a native arm64 image
+  where it used to produce an emulated amd64 one.
+
+  `broadinstitute/gatk` is the exception — it publishes amd64 only — so that stage is pinned
+  through a new `GATK_PLATFORM` arg. What the final stage takes from it is a Java tree, and a
+  jar does not care about the host architecture; it is used only for the hg19→hg38 liftover,
+  which `--no-liftover` skips.
 
   Worth building for the host: running the amd64 image under emulation on an arm64 host costs
   about **1.8x**, measured on identical work — 860 SpliceAI model passes over the same 93
