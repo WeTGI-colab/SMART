@@ -28,6 +28,12 @@
 !tests/verification2/FFG_GZ_T_24h-B_VS_WGS_IL_N_1.bwa.somaticSniper.subsample.vcf.gz.tbi
 !tests/verification2/FFG_GZ_T_24h-B_VS_WGS_IL_N_1.bwa.strelka.subsample.vcf.gz
 !tests/verification2/FFG_GZ_T_24h-B_VS_WGS_IL_N_1.bwa.strelka.subsample.vcf.gz.tbi
+# verification7: one variant, four EGFR accessions in a single whitelist. Only the
+# bgzipped copy is tracked, and there is deliberately no plain-text twin: verification1
+# shipped both, they drifted to 18 records against 22, and the stale one became a wrong
+# figure in the manuscript.
+!tests/verification7/verification7.vcf.gz
+!tests/verification7/verification7.vcf.gz.tbi
 !tests/verification2/To_test_PISCIS.vcf.gz
 !tests/verification2/To_test_PISCIS.vcf.gz.tbi
 !tests/verification3/verification3.vcf.gz

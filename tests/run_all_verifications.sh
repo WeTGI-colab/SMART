@@ -340,6 +340,42 @@ if [[ -z "$ONLY" || "$ONLY" == "verification6" ]]; then
     fi
 fi
 
+if [[ -z "$ONLY" || "$ONLY" == "verification7" ]]; then
+    V7_DIR="$SCRIPT_DIR/verification7"
+    V7_RESULTS="$V7_DIR/results.tsv"
+
+    echo ""
+    echo "================================================================"
+    echo " VERIFICATION 7: one variant, several preferred transcripts"
+    echo "================================================================"
+
+    if [[ -z "$TOKEN" ]]; then
+        RESULTS+=("  verification7: SKIP (needs ONCOKB_TOKEN)")
+    else
+        rm -f "$V7_RESULTS"
+        # `|| true` because the script is run under `set -e`: without it a failing
+        # verification aborts the whole suite instead of being recorded as a failure,
+        # which is how a broken test becomes an invisible one.
+        SMART_IMAGE="$IMAGE" REFS_DIR="$REFS_DIR" ONCOKB_TOKEN="$TOKEN" \
+            bash "$V7_DIR/run_verification7.sh" || true
+
+        if [[ ! -s "$V7_RESULTS" ]]; then
+            RESULTS+=("  verification7: FAIL (no results written — see $V7_DIR/output/smart.log)")
+            FAIL_COUNT=$((FAIL_COUNT + 1))
+        else
+            v7_fail=$(tail -n +2 "$V7_RESULTS" | awk -F'\t' '$2 == "FAIL"' | wc -l | tr -d ' ')
+            v7_total=$(tail -n +2 "$V7_RESULTS" | wc -l | tr -d ' ')
+            if [[ "$v7_fail" -eq 0 ]]; then
+                RESULTS+=("  verification7: PASS (${v7_total} checks)")
+                PASS_COUNT=$((PASS_COUNT + 1))
+            else
+                RESULTS+=("  verification7: FAIL (${v7_fail} of ${v7_total} checks — see $V7_RESULTS)")
+                FAIL_COUNT=$((FAIL_COUNT + 1))
+            fi
+        fi
+    fi
+fi
+
 # ── Local source verification — annotation against the files it came from ────
 # verification1 reaches the sources that have a REST API. This one reaches the rest:
 # ClinVar, Cancer Hotspots, SpliceAI, REVEL, LOEUF, dbNSFP and GENIE are compared against

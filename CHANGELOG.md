@@ -15,6 +15,28 @@ what that run did differently from the last published image.
 
 ## [unreleased]
 
+### Added
+- **`tests/verification7`: one variant, several preferred transcripts, one run.** The
+  application note claims that two accessions for the same gene in one whitelist produce two
+  annotated rows, each with its own knowledgebase query. `verification3` did not test that —
+  it runs the pipeline twice with one accession per run — and `tests/test_multi_transcript.py`
+  starts from a VCF that already holds two records, so the chain from VEP through
+  `oncokb2.0.py` to `vcf2table` was never exercised against a two-accession whitelist.
+
+  The fixture is `chr7:55191822 T>G` with four RefSeq accessions for EGFR, which name the
+  same DNA change `p.Leu858Arg`, `p.Leu813Arg`, `p.Leu805Arg` and `p.Leu591Arg`. Only the
+  first is OncoKB's curated transcript. 32 checks assert that four rows come out of one
+  variant, that each carries its own HGVSc and protein change, that the query route follows
+  whether the accession is the curated one, that every row records `L858R` as the alteration
+  actually queried, that fallback rows disclose the fallback and the reference protein
+  change, and that the verdict and therapy level are identical across all four — one genomic
+  change, one answer.
+
+  Also added `tests/verification3/transcripts_AB.txt`, the two lists combined, which exercises
+  the same behaviour across four genes and shows the mirror case: OncoKB curates FGFR1 on the
+  non-MANE accession, so there it is the **MANE** transcript that needs the genomic fallback.
+  "Prefer MANE" is not what makes the knowledgebases agree with you.
+
 ### Fixed
 - **`run_all_verifications.sh` exited non-zero on a verifier bug, not a pipeline one.**
   `verify_local_sources.py` sorted `LOEUF` into two groups at once. The `loeuf` group selects
