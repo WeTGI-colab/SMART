@@ -72,10 +72,10 @@ through `vcf_metadata.resolve()` with that run's own `logs/verification1.vcf_met
 | | Count |
 |---|---|
 | Tier 1 columns | 1,165 |
-| resolving to source `OncoKB` (the MafAnnotator table) | 848 |
+| resolving to source `OncoKB` (the MafAnnotator table) | 849 |
 | resolving to a named annotation source (VEP, ClinVar, CIViC, gnomAD, CancerHotspots, SpliceAI, COSMIC, CADD, dbNSFP, GENIE, SMART, the input VCF) | 298 |
-| resolving to no source at all | 19 |
-| `Config.yaml` entries behind that: explicit field definitions | 430 |
+| resolving to no source at all | 18 |
+| `Config.yaml` entries behind that: explicit field definitions | 431 |
 | `Config.yaml` entries behind that: wildcard patterns | 36 |
 
 The last two come straight out of the file:

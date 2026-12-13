@@ -6,7 +6,7 @@ permalink: /fields/
 
 <!-- GENERATED FILE — DO NOT EDIT BY HAND.
      Written by utils/gen_fields_doc.py from Config.yaml:
-     430 column entries and 36 field patterns.
+     431 column entries and 36 field patterns.
      To change this page, edit Config.yaml and run:
          python3 utils/gen_fields_doc.py
      tests/verification5/test_fields_doc.py fails if the two disagree. -->
@@ -60,16 +60,16 @@ as interactive, searchable tables with colour-coded OncoKB levels.
 
 ## What is on this page
 
-`Config.yaml` describes **430 columns** by name, grouped below into
+`Config.yaml` describes **431 columns** by name, grouped below into
 15 sources, plus **36 patterns** covering the indexed columns whose
 names are only known once a variant has been annotated:
 
 | | Count |
 |---|---|
-| Columns described by name | 430 |
-| &nbsp;&nbsp;of which reach an output file | 372 |
+| Columns described by name | 431 |
+| &nbsp;&nbsp;of which reach an output file | 373 |
 | &nbsp;&nbsp;of which are dropped (`tier: drop`) | 58 |
-| &nbsp;&nbsp;in the Tier 3 clinical sheet (`tier: 3`) | 95 |
+| &nbsp;&nbsp;in the Tier 3 clinical sheet (`tier: 3`) | 96 |
 | &nbsp;&nbsp;in the Tier 2 sheet only (`tier: 2`) | 273 |
 | &nbsp;&nbsp;in the Tier 1 MAF only (`tier: 1`) | 4 |
 | Patterns covering indexed columns | 36 |
@@ -287,7 +287,7 @@ columns last — and alphabetically within a tier.
 
 <div class="group" data-group="OncoKB">
 
-<h3 id="source-oncokb">OncoKB <small>(112 columns)</small></h3>
+<h3 id="source-oncokb">OncoKB <small>(113 columns)</small></h3>
 
 <p class="groupnote">Columns from the OncoKB API and the OncoKB MafAnnotator. OncoKB is versioned by data release rather than by file, so these entries point at the <code>ONCOKB_DATA_VERSION</code> column of the run itself. The indexed <code>ONCOKB_TX_*</code>/<code>ONCOKB_DIAG_*</code> columns are documented by pattern, in <a href="#columns-documented-by-pattern">the section below</a>.</p>
 
@@ -314,6 +314,7 @@ columns last — and alphabetically within a tier.
 <tr data-field="ONCOKB_FDA_LVL" data-source="OncoKB" data-tier="3"><td><code>ONCOKB_FDA_LVL</code></td><td>Highest FDA-recognised level of evidence for the variant reported by OncoKB</td><td class="src">OncoKB</td><td class="ver"><small>Refer to the ONCOKB_DATA_VERSION column and datetime of the last update of the variant</small></td><td><span class="badge t3">3</span></td></tr>
 <tr data-field="ONCOKB_HOTSPOT" data-source="OncoKB" data-tier="3"><td><code>ONCOKB_HOTSPOT</code></td><td>Indicates whether the variant is considered a hotspot by OncoKB</td><td class="src">OncoKB</td><td class="ver"><small>Refer to the ONCOKB_DATA_VERSION column and datetime of the last update of the variant</small></td><td><span class="badge t3">3</span></td></tr>
 <tr data-field="ONCOKB_LAST_UPDATE" data-source="OncoKB" data-tier="3"><td><code>ONCOKB_LAST_UPDATE</code></td><td>Date of the most recent update to the OncoKB record</td><td class="src">OncoKB</td><td class="ver"><small>Refer to the ONCOKB_DATA_VERSION column and datetime of the last update of the variant</small></td><td><span class="badge t3">3</span></td></tr>
+<tr data-field="ONCOKB_PROTEIN_CHANGE" data-source="OncoKB" data-tier="3"><td><code>ONCOKB_PROTEIN_CHANGE</code></td><td>The protein change OncoKB resolved the query to, on OncoKB&#x27;s own curated transcript. Populated only when ONCOKB_MAF_QUERY is Genomic_Change, because that is the case where it can differ from HGVSp_Short - the row is reported on one transcript and the evidence is curated against another. Read the two together - &quot;this row is NM_001346897.2 p.L813R, and the oncogenicity and therapeutic levels beside it are those OncoKB curates for L858R at the same genomic position&quot;</td><td class="src">OncoKB</td><td class="ver"><small>Refer to the ONCOKB_DATA_VERSION column and datetime of the last update of the variant</small></td><td><span class="badge t3">3</span></td></tr>
 <tr data-field="ONCOKB_SENS_LVL" data-source="OncoKB" data-tier="3"><td><code>ONCOKB_SENS_LVL</code></td><td>Highest therapeutic sensitivity level reported by OncoKB for the queried variant</td><td class="src">OncoKB</td><td class="ver"><small>Refer to the ONCOKB_DATA_VERSION column and datetime of the last update of the variant</small></td><td><span class="badge t3">3</span></td></tr>
 <tr data-field="VARIANT_IN_ONCOKB" data-source="OncoKB" data-tier="3"><td><code>VARIANT_IN_ONCOKB</code></td><td>Whether the variant has been curated by the OncoKB Team. Note when a variant does not exist, it may still have annotations. True, False</td><td class="src">OncoKB</td><td class="ver"><small>Refer to the ONCOKB_DATA_VERSION column and datetime of the last update of the variant</small></td><td><span class="badge t3">3</span></td></tr>
 <tr data-field="DX_CITATIONS" data-source="OncoKB" data-tier="2"><td><code>DX_CITATIONS</code></td><td>All citations related to diagnostic implications. PMID, Abstract, Website link</td><td class="src">OncoKB</td><td class="ver"><small>Refer to the ONCOKB_DATA_VERSION column and datetime of the last update of the variant</small></td><td><span class="badge t2">2</span></td></tr>

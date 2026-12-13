@@ -2091,6 +2091,17 @@ fields:
     source: SMART
     version: SMART 2.0.0
     tier: 2
+  ONCOKB_PROTEIN_CHANGE:
+    description: The protein change OncoKB resolved the query to, on OncoKB's own curated
+      transcript. Populated only when ONCOKB_MAF_QUERY is Genomic_Change, because that is the
+      case where it can differ from HGVSp_Short - the row is reported on one transcript and the
+      evidence is curated against another. Read the two together - "this row is NM_001346897.2
+      p.L813R, and the oncogenicity and therapeutic levels beside it are those OncoKB curates
+      for L858R at the same genomic position"
+    source: OncoKB
+    version: Refer to the ONCOKB_DATA_VERSION column and datetime of the last update
+      of the variant
+    tier: 3
   ONCOKB_SENS_LVL:
     description: Highest therapeutic sensitivity level reported by OncoKB for the
       queried variant
