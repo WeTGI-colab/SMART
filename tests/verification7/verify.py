@@ -114,6 +114,27 @@ def main():
               (r.get("ONCOKB_QUERY_ALTERATION") or "") == "L858R",
               f"{r.get('ONCOKB_QUERY_ALTERATION')!r}")
 
+        # 4b. and the row says which accession that protein change belongs to, in RefSeq, the
+        #     same way the whitelist is written. Without it the row admits the evidence came
+        #     from another transcript but not which one, and you have to go and look it up.
+        #     Compared without the version, because the comparison that routes the query is.
+        check(f"oncokb_transcript_named:{tx}",
+              (r.get("ONCOKB_TRANSCRIPT") or "").split(".")[0] == ONCOKB_EGFR_TRANSCRIPT,
+              f"{r.get('ONCOKB_TRANSCRIPT')!r} vs {ONCOKB_EGFR_TRANSCRIPT!r}")
+
+        # 4c. and it makes that comparison for you. "Yes" where the query went by protein
+        #     change, "No" where it went by genomic change. The second check is the one that
+        #     matters: if this column and ONCOKB_MAF_QUERY can ever disagree, the column is
+        #     worse than useless, so they are checked against each other on every row.
+        want_in_oncokb = "Yes" if want["direct"] else "No"
+        check(f"selected_transcript_in_oncokb:{tx}",
+              (r.get("SELECTED_TRANSCRIPT_IN_ONCOKB") or "") == want_in_oncokb,
+              f"{r.get('SELECTED_TRANSCRIPT_IN_ONCOKB')!r}, wanted {want_in_oncokb!r}")
+        check(f"in_oncokb_agrees_with_query:{tx}",
+              ((r.get("SELECTED_TRANSCRIPT_IN_ONCOKB") or "") == "No")
+              == ("Genomic_Change" in (r.get("ONCOKB_MAF_QUERY") or "")),
+              f"{r.get('SELECTED_TRANSCRIPT_IN_ONCOKB')!r} vs {r.get('ONCOKB_MAF_QUERY')!r}")
+
         # 5. a fallback row says so, and records the protein change OncoKB resolved to, so a
         #    reader is never shown evidence without being told which name it belongs to
         if not want["direct"]:

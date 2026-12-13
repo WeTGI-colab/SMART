@@ -6,7 +6,7 @@ permalink: /fields/
 
 <!-- GENERATED FILE — DO NOT EDIT BY HAND.
      Written by utils/gen_fields_doc.py from Config.yaml:
-     431 column entries and 36 field patterns.
+     433 column entries and 36 field patterns.
      To change this page, edit Config.yaml and run:
          python3 utils/gen_fields_doc.py
      tests/verification5/test_fields_doc.py fails if the two disagree. -->
@@ -60,16 +60,16 @@ as interactive, searchable tables with colour-coded OncoKB levels.
 
 ## What is on this page
 
-`Config.yaml` describes **431 columns** by name, grouped below into
+`Config.yaml` describes **433 columns** by name, grouped below into
 15 sources, plus **36 patterns** covering the indexed columns whose
 names are only known once a variant has been annotated:
 
 | | Count |
 |---|---|
-| Columns described by name | 431 |
-| &nbsp;&nbsp;of which reach an output file | 373 |
+| Columns described by name | 433 |
+| &nbsp;&nbsp;of which reach an output file | 375 |
 | &nbsp;&nbsp;of which are dropped (`tier: drop`) | 58 |
-| &nbsp;&nbsp;in the Tier 3 clinical sheet (`tier: 3`) | 96 |
+| &nbsp;&nbsp;in the Tier 3 clinical sheet (`tier: 3`) | 98 |
 | &nbsp;&nbsp;in the Tier 2 sheet only (`tier: 2`) | 273 |
 | &nbsp;&nbsp;in the Tier 1 MAF only (`tier: 1`) | 4 |
 | Patterns covering indexed columns | 36 |
@@ -264,7 +264,7 @@ columns last — and alphabetically within a tier.
 
 <div class="group" data-group="Computed by SMART">
 
-<h3 id="source-computed-by-smart">Computed by SMART <small>(7 columns)</small></h3>
+<h3 id="source-computed-by-smart">Computed by SMART <small>(8 columns)</small></h3>
 
 <p class="groupnote">Columns no external resource provides: SMART derives them in <code>scripts/post_analysis.py</code> from the columns above.</p>
 
@@ -275,6 +275,7 @@ columns last — and alphabetically within a tier.
 <tbody>
 <tr data-field="ANNOTATION_FLAGS" data-source="Computed by SMART" data-tier="3"><td><code>ANNOTATION_FLAGS</code></td><td>Reasons this row is worth keeping when a consequence- or impact-based filter would otherwise drop it, &quot;;&quot;-separated, empty where none apply. splice_predicted(&lt;score&gt;) marks a LOW or MODIFIER variant whose SPLICEAI_MAX_DS reaches 0.2, the delta from which the classifier awards O6; svig_canonical marks a position on the SVIG-UK canonical variants list, today the two TERT promoter hotspots. Variant_Classification is not altered: a splice-predicted synonymous variant is still synonymous</td><td class="src">SMART</td><td class="ver"><small><em>n/a</em></small></td><td><span class="badge t3">3</span></td></tr>
 <tr data-field="End_Position" data-source="Computed by SMART" data-tier="3"><td><code>End_Position</code></td><td>Variant end position</td><td class="src">Computed</td><td class="ver"><small>internal_v1</small></td><td><span class="badge t3">3</span></td></tr>
+<tr data-field="SELECTED_TRANSCRIPT_IN_ONCOKB" data-source="Computed by SMART" data-tier="3"><td><code>SELECTED_TRANSCRIPT_IN_ONCOKB</code></td><td>Yes/No: is the transcript on this row (NM_Transcript) the one OncoKB curates this gene on (ONCOKB_TRANSCRIPT)? This is the comparison between those two accessions, made for you, and it is what separates a row whose evidence is about the transcript you asked for from one where it is about a different transcript. &quot;No&quot; is the same condition that sends the query off by genomic change, so it cannot disagree with ONCOKB_MAF_QUERY. You get &quot;.&quot; and not a guess when there is nothing to compare: OncoKB does not curate the gene, the row has no RefSeq NM accession (CNA rows, and blocks annotated on an NR_ or Ensembl identifier), or the curated-gene list could not be downloaded that run. Do not confuse it with TRANSCRIPT_MATCH, which answers something else - whether the row is about a transcript you asked for in the first place</td><td class="src">SMART</td><td class="ver"><small>2.1.1</small></td><td><span class="badge t3">3</span></td></tr>
 <tr data-field="SPLICEAI_MAX_DS" data-source="Computed by SMART" data-tier="3"><td><code>SPLICEAI_MAX_DS</code></td><td>Highest of the four SpliceAI delta scores (acceptor gain/loss, donor gain/loss), computed by SMART so that splice evidence can be filtered and sorted on one number. Empty where SpliceAI returned no prediction</td><td class="src">SMART</td><td class="ver"><small><em>n/a</em></small></td><td><span class="badge t3">3</span></td></tr>
 <tr data-field="TRANSCRIPT_MATCH" data-source="Computed by SMART" data-tier="3"><td><code>TRANSCRIPT_MATCH</code></td><td>Whether the annotation describes the transcript that was asked for. &quot;match&quot; = the selected transcript is one supplied in --transcripts-file (whether reached by the whitelist walk or by the OncoKB pin, which only ever pins a supplied transcript). &quot;fallback:&lt;acc&gt;&quot; = none of the supplied transcripts was annotated for this variant, so VEP&#x27;s first block was used and every transcript-specific column on this row describes &lt;acc&gt;, not a requested transcript.</td><td class="src">SMART</td><td class="ver"><small>2.1.0</small></td><td><span class="badge t3">3</span></td></tr>
 <tr data-field="TRANSCRIPT_REQUESTED" data-source="Computed by SMART" data-tier="3"><td><code>TRANSCRIPT_REQUESTED</code></td><td>The transcript from --transcripts-file that was used for this row, or empty when none of the supplied transcripts was annotated here. Read with TRANSCRIPT_MATCH.</td><td class="src">SMART</td><td class="ver"><small>2.1.0</small></td><td><span class="badge t3">3</span></td></tr>
@@ -287,7 +288,7 @@ columns last — and alphabetically within a tier.
 
 <div class="group" data-group="OncoKB">
 
-<h3 id="source-oncokb">OncoKB <small>(113 columns)</small></h3>
+<h3 id="source-oncokb">OncoKB <small>(114 columns)</small></h3>
 
 <p class="groupnote">Columns from the OncoKB API and the OncoKB MafAnnotator. OncoKB is versioned by data release rather than by file, so these entries point at the <code>ONCOKB_DATA_VERSION</code> column of the run itself. The indexed <code>ONCOKB_TX_*</code>/<code>ONCOKB_DIAG_*</code> columns are documented by pattern, in <a href="#columns-documented-by-pattern">the section below</a>.</p>
 
@@ -316,6 +317,7 @@ columns last — and alphabetically within a tier.
 <tr data-field="ONCOKB_LAST_UPDATE" data-source="OncoKB" data-tier="3"><td><code>ONCOKB_LAST_UPDATE</code></td><td>Date of the most recent update to the OncoKB record</td><td class="src">OncoKB</td><td class="ver"><small>Refer to the ONCOKB_DATA_VERSION column and datetime of the last update of the variant</small></td><td><span class="badge t3">3</span></td></tr>
 <tr data-field="ONCOKB_PROTEIN_CHANGE" data-source="OncoKB" data-tier="3"><td><code>ONCOKB_PROTEIN_CHANGE</code></td><td>The protein change OncoKB resolved the query to, on OncoKB&#x27;s own curated transcript. Populated only when ONCOKB_MAF_QUERY is Genomic_Change, because that is the case where it can differ from HGVSp_Short - the row is reported on one transcript and the evidence is curated against another. Read the two together - &quot;this row is NM_001346897.2 p.L813R, and the oncogenicity and therapeutic levels beside it are those OncoKB curates for L858R at the same genomic position&quot;</td><td class="src">OncoKB</td><td class="ver"><small>Refer to the ONCOKB_DATA_VERSION column and datetime of the last update of the variant</small></td><td><span class="badge t3">3</span></td></tr>
 <tr data-field="ONCOKB_SENS_LVL" data-source="OncoKB" data-tier="3"><td><code>ONCOKB_SENS_LVL</code></td><td>Highest therapeutic sensitivity level reported by OncoKB for the queried variant</td><td class="src">OncoKB</td><td class="ver"><small>Refer to the ONCOKB_DATA_VERSION column and datetime of the last update of the variant</small></td><td><span class="badge t3">3</span></td></tr>
+<tr data-field="ONCOKB_TRANSCRIPT" data-source="OncoKB" data-tier="3"><td><code>ONCOKB_TRANSCRIPT</code></td><td>The RefSeq accession OncoKB curates this gene on, taken from its allCuratedGenes list (field grch38RefSeq) so that it can be compared like for like with the transcript in --transcripts-file. Where the two differ, the evidence on this row came back from a genomic-change query and is curated on this accession, not the one reported. No version is printed, because the comparison that routes the query ignores it and OncoKB&#x27;s version need not match VEP&#x27;s - NM_005228.3 against NM_005228.5 for EGFR - so printing it would look like a discrepancy when there is none. OncoKB does return a transcript per query, but it is an Ensembl identifier and a laboratory whitelist is written in RefSeq, so that field is not used here</td><td class="src">OncoKB</td><td class="ver"><small>Refer to the ONCOKB_DATA_VERSION column and datetime of the last update of the variant</small></td><td><span class="badge t3">3</span></td></tr>
 <tr data-field="VARIANT_IN_ONCOKB" data-source="OncoKB" data-tier="3"><td><code>VARIANT_IN_ONCOKB</code></td><td>Whether the variant has been curated by the OncoKB Team. Note when a variant does not exist, it may still have annotations. True, False</td><td class="src">OncoKB</td><td class="ver"><small>Refer to the ONCOKB_DATA_VERSION column and datetime of the last update of the variant</small></td><td><span class="badge t3">3</span></td></tr>
 <tr data-field="DX_CITATIONS" data-source="OncoKB" data-tier="2"><td><code>DX_CITATIONS</code></td><td>All citations related to diagnostic implications. PMID, Abstract, Website link</td><td class="src">OncoKB</td><td class="ver"><small>Refer to the ONCOKB_DATA_VERSION column and datetime of the last update of the variant</small></td><td><span class="badge t2">2</span></td></tr>
 <tr data-field="Hugo_Symbol" data-source="OncoKB" data-tier="2"><td><code>Hugo_Symbol</code></td><td>HGNC gene symbol used in OncoKB annotation. Only added when annotating genomic change or HGVSg. When annotating genomic change, we obtained gene hugo symbol from GenomeNexus. This can be cross-referenced with your own gene name.</td><td class="src">OncoKB</td><td class="ver"><small>Refer to the ONCOKB_DATA_VERSION column</small></td><td><span class="badge t2">2</span></td></tr>

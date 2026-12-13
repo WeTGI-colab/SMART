@@ -500,7 +500,8 @@ def find_fallback_csq(
     return gene, protein_change, transcript, reason
 
 
-def _apply_oncokb_info(variant, summary: dict, nm_id: str, query_type: str, mapping: dict) -> None:
+def _apply_oncokb_info(variant, summary: dict, nm_id: str, query_type: str, mapping: dict,
+                       oncokb_transcript: str = "", in_oncokb: str = ".") -> None:
     """
     Clear all mapped ONCOKB INFO fields on the variant, then apply the
     values from summary.  Clearing first prevents stale values from a
@@ -515,6 +516,15 @@ def _apply_oncokb_info(variant, summary: dict, nm_id: str, query_type: str, mapp
 
     variant.INFO["ONCOKB_PREFERRED_TRANSCRIPT"] = nm_id if nm_id else "."
     variant.INFO["ONCOKB_QUERY_TYPE"] = query_type
+    # Which accession OncoKB curates this gene on. It comes from allCuratedGenes and not from
+    # the per-query canonicalTranscript field, because that field is an Ensembl id
+    # (ENST00000275493 for EGFR) and our whitelists are RefSeq. Putting an Ensembl id here
+    # would mean the scientist has to translate it before they can compare anything.
+    variant.INFO["ONCOKB_TRANSCRIPT"] = oncokb_transcript if oncokb_transcript else "."
+    # And the comparison itself, so nobody has to eyeball two accessions to find out whether
+    # the evidence on this row is about their transcript. Worked out by
+    # selected_transcript_in_oncokb at the call site, which has the gene and the gene list.
+    variant.INFO["SELECTED_TRANSCRIPT_IN_ONCOKB"] = in_oncokb if in_oncokb else "."
 
     for key, value in summary.items():
         if key in mapping and value != "":
@@ -592,6 +602,25 @@ def use_genomic_query(gene: str, nm_id: str, oncokb_transcripts: dict) -> bool:
     selected = str(nm_id or "").split(".")[0]
     curated = oncokb_transcripts.get(gene or "")
     return bool(curated and selected.startswith("NM_") and selected != curated)
+
+
+def selected_transcript_in_oncokb(gene: str, nm_id: str, oncokb_transcripts: dict) -> str:
+    """Is the transcript on this row the one OncoKB curates the gene on? "Yes", "No" or ".".
+
+    "." means the question has no answer here: OncoKB does not curate the gene, or there is no
+    RefSeq NM accession to compare against (CNA rows, and blocks VEP annotated on an NR_ or
+    ENST identifier). Those cases must not come out as "No" -- that reads as a disagreement
+    with OncoKB, and there is nothing to disagree about.
+
+    Note this is written as the negation of use_genomic_query on the same inputs. Two separate
+    calculations could drift apart, and a column that contradicts ONCOKB_MAF_QUERY is worse
+    than no column: every "No" here is a row that really was queried by genomic change.
+    """
+    selected = str(nm_id or "").split(".")[0]
+    curated = oncokb_transcripts.get(gene or "")
+    if not curated or not selected.startswith("NM_"):
+        return "."
+    return "No" if use_genomic_query(gene, nm_id, oncokb_transcripts) else "Yes"
 
 
 def query_oncokb_genomic(chrom: str, pos: int, ref: str, alt: str, tumor_type: str, token: str, cache: dict):
@@ -864,6 +893,8 @@ def annotate_vcf(
         "ONCOKB_LAST_UPDATE": "OncoKB last update date",
         "ONCOKB_JSON": "Raw OncoKB JSON",
         "ONCOKB_QUERY_TYPE": "OncoKB query type: MUTATION (by protein change), MUTATION_BY_GENOMIC_CHANGE (selected transcript differs from OncoKB's; protein change used if that query fails) or CNA",
+        "ONCOKB_TRANSCRIPT": "RefSeq accession OncoKB curates this gene on (allCuratedGenes, grch38RefSeq). Compared version-agnostically against the reported transcript",
+        "SELECTED_TRANSCRIPT_IN_ONCOKB": "Yes/No: is the transcript on this row (NM_Transcript) the one OncoKB curates this gene on (ONCOKB_TRANSCRIPT)? '.' when there is nothing to compare - the gene is not curated, or the row has no RefSeq NM accession",
     }
     for key, desc in fields_to_add.items():
         vcf.add_info_to_header({"ID": key, "Description": desc, "Type": "String", "Number": "1"})
@@ -974,7 +1005,10 @@ def annotate_vcf(
                 summary = summarize_oncokb(data)
                 if data:
                     annotated_mut += 1
-                _apply_oncokb_info(variant, summary, match["nm_id"], query_type, mapping)
+                _apply_oncokb_info(variant, summary, match["nm_id"], query_type, mapping,
+                                   oncokb_transcripts.get(match["gene"], ""),
+                                   selected_transcript_in_oncokb(match["gene"], match["nm_id"],
+                                                                 oncokb_transcripts))
                 writer.write_record(variant)
 
         # ------------------------------------------------------------------
@@ -1011,7 +1045,10 @@ def annotate_vcf(
                     summary = summarize_oncokb(data)
                     if data:
                         annotated_cna += 1
-                    _apply_oncokb_info(variant, summary, match["nm_id"], "CNA", mapping)
+                    _apply_oncokb_info(variant, summary, match["nm_id"], "CNA", mapping,
+                                       oncokb_transcripts.get(match["gene"], ""),
+                                       selected_transcript_in_oncokb(match["gene"], match["nm_id"],
+                                                                     oncokb_transcripts))
                     writer.write_record(variant)
                     any_written = True
                 if not any_written:

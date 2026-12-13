@@ -48,7 +48,7 @@ not have. This suite exists so that a regression cannot quietly reinstate that.
 
 ## What `verify.py` asserts
 
-32 checks, all of which must pass:
+44 checks, all of which must pass:
 
 - one input variant with four whitelisted accessions produces **four output rows**;
 - each row carries its own `HGVSc` and `HGVSp_Short`;
@@ -58,6 +58,12 @@ not have. This suite exists so that a regression cannot quietly reinstate that.
 - **every** row records `ONCOKB_QUERY_ALTERATION = L858R`, so what OncoKB was actually asked
   is on the row whatever the row is called;
 - fallback rows disclose the fallback in `ONCOKB_MAF_QUERY` and record `ONCOKB_PROTEIN_CHANGE`;
+- every row names the accession that protein change belongs to in `ONCOKB_TRANSCRIPT`, in the
+  same namespace as the whitelist the user supplied, so the comparison is RefSeq against
+  RefSeq;
+- every row answers that comparison outright in `SELECTED_TRANSCRIPT_IN_ONCOKB`, and the
+  answer is checked to agree with `ONCOKB_MAF_QUERY` on every row — a Yes/No that could
+  contradict how the query was routed would be worse than no column at all;
 - the verdict and therapy level are **identical across all four rows** — one genomic change,
   one answer. The evidence must not depend on the name.
 
@@ -72,7 +78,7 @@ or through the suite:
 
 ```bash
 bash tests/run_all_verifications.sh --only verification7 \
-    --image monkiky/smart:2.1.0 --refs /path/to/refs
+    --image monkiky/smart:2.1.1 --refs /path/to/refs
 ```
 
 It needs the reference directory and a live OncoKB token, because the point is the real API's

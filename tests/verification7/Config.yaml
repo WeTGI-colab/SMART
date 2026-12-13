@@ -2091,6 +2091,34 @@ fields:
     source: SMART
     version: SMART 2.0.0
     tier: 2
+  ONCOKB_TRANSCRIPT:
+    description: The RefSeq accession OncoKB curates this gene on, taken from its
+      allCuratedGenes list (field grch38RefSeq) so that it can be compared like for like with
+      the transcript in --transcripts-file. Where the two differ, the evidence on this row came
+      back from a genomic-change query and is curated on this accession, not the one reported.
+      No version is printed, because the comparison that routes the query ignores it and OncoKB's
+      version need not match VEP's - NM_005228.3 against NM_005228.5 for EGFR - so printing it
+      would look like a discrepancy when there is none. OncoKB does return a transcript per
+      query, but it is an Ensembl identifier and a laboratory whitelist is written in RefSeq,
+      so that field is not used here
+    source: OncoKB
+    version: Refer to the ONCOKB_DATA_VERSION column and datetime of the last update
+      of the variant
+    tier: 3
+  SELECTED_TRANSCRIPT_IN_ONCOKB:
+    description: 'Yes/No: is the transcript on this row (NM_Transcript) the one OncoKB curates
+      this gene on (ONCOKB_TRANSCRIPT)? This is the comparison between those two accessions,
+      made for you, and it is what separates a row whose evidence is about the transcript you
+      asked for from one where it is about a different transcript. "No" is the same condition
+      that sends the query off by genomic change, so it cannot disagree with ONCOKB_MAF_QUERY.
+      You get "." and not a guess when there is nothing to compare: OncoKB does not curate the
+      gene, the row has no RefSeq NM accession (CNA rows, and blocks annotated on an NR_ or
+      Ensembl identifier), or the curated-gene list could not be downloaded that run. Do not
+      confuse it with TRANSCRIPT_MATCH, which answers something else - whether the row is about
+      a transcript you asked for in the first place'
+    source: SMART
+    version: 2.1.1
+    tier: 3
   ONCOKB_PROTEIN_CHANGE:
     description: The protein change OncoKB resolved the query to, on OncoKB's own curated
       transcript. Populated only when ONCOKB_MAF_QUERY is Genomic_Change, because that is the

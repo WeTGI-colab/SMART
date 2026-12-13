@@ -59,7 +59,7 @@ every population-frequency and predictor column would have been relabelled "VEP"
 
 **Columns no VCF describes keep `Config.yaml`.** That is the MAF standard columns, everything
 SMART computes, and the OncoKB MafAnnotator columns, which come from a table and have no
-headers — 848 of the 1,165 Tier 1 columns in the committed `tests/verification1` run resolve to
+headers — 851 of the 1,167 Tier 1 columns in the committed `tests/verification1` run resolve to
 source `OncoKB`, so this is the majority of the sheet. Their *version*, however, is the OncoKB data
 version observed in the run: an analysis cannot span two OncoKB releases, so the release is a
 property of the run, not of the tool.
@@ -71,11 +71,11 @@ through `vcf_metadata.resolve()` with that run's own `logs/verification1.vcf_met
 
 | | Count |
 |---|---|
-| Tier 1 columns | 1,165 |
-| resolving to source `OncoKB` (the MafAnnotator table) | 849 |
+| Tier 1 columns | 1,167 |
+| resolving to source `OncoKB` (the MafAnnotator table) | 851 |
 | resolving to a named annotation source (VEP, ClinVar, CIViC, gnomAD, CancerHotspots, SpliceAI, COSMIC, CADD, dbNSFP, GENIE, SMART, the input VCF) | 298 |
 | resolving to no source at all | 18 |
-| `Config.yaml` entries behind that: explicit field definitions | 431 |
+| `Config.yaml` entries behind that: explicit field definitions | 433 |
 | `Config.yaml` entries behind that: wildcard patterns | 36 |
 
 The last two come straight out of the file:
@@ -85,7 +85,7 @@ python3 -c "import yaml; c=yaml.safe_load(open('Config.yaml')); \
 print(len(c['fields']), 'fields,', len(c['field_patterns']), 'patterns')"
 ```
 
-The comparison with "475 of 807 had no entry" is the point of the whole exercise: 19 of 1,165
+The comparison with "475 of 807 had no entry" is the point of the whole exercise: 18 of 1,167
 columns now resolve to nothing, where 475 of 807 did. The column count itself grows with the
 cohort, because the OncoKB evidence columns are padded to the widest row in a run, which is why
 these figures are stated against a named run rather than in the abstract.

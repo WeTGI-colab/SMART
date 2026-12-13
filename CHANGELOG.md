@@ -13,9 +13,52 @@ the repository between releases can see what is changing and why. An output file
 an unreleased version came from a development run, and the entry below is where to find out
 what that run did differently from the last published image.
 
-## [unreleased]
+## [2.1.1] — 2026-12-13
 
 ### Added
+- **`ONCOKB_TRANSCRIPT`: the accession OncoKB curates the gene on, written on every row.**
+  A laboratory supplies one transcript, not several. Where that transcript is not OncoKB's,
+  the row already said so (`ONCOKB_MAF_QUERY`) and already gave the protein change OncoKB
+  resolved the query to (`ONCOKB_PROTEIN_CHANGE` = `L858R` beside a row reported as
+  `p.L813R`), but it never said *which accession that protein change belongs to*. The reader
+  had to leave the file to find out. The row now reads on its own: reported on
+  `NM_001346897`, named `p.L813R`, evidence curated on `NM_005228` as `L858R`.
+
+  Taken from the curated-gene list SMART already fetches each run
+  (`/utils/allCuratedGenes`, field `grch38RefSeq`), so nothing new is queried and nothing is
+  maintained by hand — 1,155 genes, and it follows OncoKB when OncoKB moves. Not from
+  OncoKB's own per-query `canonicalTranscript`, which is an Ensembl identifier
+  (`ENST00000275493` for EGFR): a whitelist is written in RefSeq, so an Ensembl id would have
+  to be translated before it meant anything. Written without a version, because the
+  comparison that routes the query is version-agnostic and OncoKB publishes `NM_005228.3`
+  where VEP reports `NM_005228.5`; printing a version that does not match the row would read
+  as a discrepancy where there is none. Tier 3, because the clinical view is where that
+  sentence is needed.
+- **`SELECTED_TRANSCRIPT_IN_ONCOKB`: Yes/No, on the row.** `ONCOKB_TRANSCRIPT` names the
+  accession, but it still leaves the scientist to compare two RefSeq strings and work out what
+  the difference means. The case where that goes wrong is the one where the strings look fine.
+  *EGFR* `NM_001346898` happens to number this residue 858 too, so `HGVSp_Short` (`p.L858R`)
+  and `ONCOKB_PROTEIN_CHANGE` (`L858R`) come out as the same text on a row whose evidence is
+  curated on `NM_005228`. There is nothing in that row to make anyone look twice. This column
+  says it outright.
+
+  `"No"` uses the same condition that sends a query off by genomic change —
+  `selected_transcript_in_oncokb` is written as the negation of `use_genomic_query` on the same
+  inputs — so it cannot disagree with `ONCOKB_MAF_QUERY`, and `verification7` checks the two
+  against each other on every row. Where there is nothing to compare the answer is `"."` and
+  not a guess: OncoKB does not curate the gene, the row has no RefSeq NM accession (CNA rows,
+  and blocks annotated on an `NR_` or Ensembl identifier), or the curated-gene list could not
+  be downloaded that run. Calling any of those `"No"` would read as a disagreement with OncoKB
+  when there is nothing to disagree about. Source is `SMART` rather than `OncoKB`, because it
+  is a comparison we make, not a value OncoKB sends back. Tier 3.
+
+  One thing we chose not to do: `ONCOKB_PROTEIN_CHANGE` stays blank on `"Yes"` rows instead of
+  being filled in with the row's own `HGVSp_Short`. That column belongs to OncoKB — the pinned
+  annotator writes it (`ONCOKB_ANNOTATION_HEADERS_GC` in `AnnotatorCore.py`) and only on the
+  genomic-change path. Copying a VEP value into it would mean the column's `source:` depends on
+  which row you happen to be reading, which is exactly the confusion these columns are here to
+  clear up. With `"Yes"` beside it the blank is no longer ambiguous anyway: it means the
+  evidence goes by the name already in `HGVSp_Short`.
 - **`tests/verification7`: one variant, several preferred transcripts, one run.** The
   application note claims that two accessions for the same gene in one whitelist produce two
   annotated rows, each with its own knowledgebase query. `verification3` did not test that —

@@ -13,14 +13,14 @@ reason to keep a row needs no further column.
 ## The problem they solve
 
 SMART annotates SpliceAI and reaches the output with it: `SpliceAI_pred_DS_AG`, `_DS_AL`, `_DS_DG`
-and `_DS_DL` are columns 1,093–1,096 of the 1,165 in the Tier 1 MAF of the committed
+and `_DS_DL` are columns 1,095–1,098 of the 1,167 in the Tier 1 MAF of the committed
 `tests/verification1` run, and the same four are in the Tier 3 sheet. The two recurrent TERT
 promoter variants (C228T and C250T) are annotated correctly too, as `upstream_gene_variant`, which
 SMART maps to `Variant_Classification = 5'Flank`.
 
 Neither is missing. What happens is that a filter on `Variant_Classification` or on VEP's `IMPACT`
 removes the row — as `Silent`, `Intron` or `5'Flank`, or as `LOW`/`MODIFIER` — before anyone reaches
-column 1,093. The data is there; the row is gone.
+column 1,095. The data is there; the row is gone.
 
 (The exact column positions move with the cohort: the OncoKB evidence columns are padded to the
 widest row in a run. The point is that they are a thousand columns to the right of the ones a
@@ -124,7 +124,7 @@ Both are tier 3, so they reach the sheet clinical scientists read.
 
 The flags run inside the per-sample transform, after the annotation columns have been expanded and
 before `drop_columns`. On the real per-sample MAF from the committed `tests/verification1` run,
-`FINAL_Table/verification1.oncoKB.maf` — 45 rows, 1,151 columns — both columns are added,
+`FINAL_Table/verification1.oncoKB.maf` — 45 rows, 1,153 columns — both columns are added,
 `SPLICEAI_MAX_DS` parses the real cells (VEP writes them as a numeric column, so empty cells arrive
 as `NaN` rather than as `.`), and both reach the Tier 2 and Tier 3 sheets.
 

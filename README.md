@@ -305,7 +305,7 @@ The pipeline produces three annotation files and one classification file:
 
 | File | Audience | Contents |
 |------|----------|----------|
-| `Final_result_tier1.maf` | Downstream tools | All non-dropped fields in standard MAF format (1,165 columns in the reference run; the exact count varies with the number of OncoKB treatment, diagnostic, and prognostic entries returned for the variants in the run) |
+| `Final_result_tier1.maf` | Downstream tools | All non-dropped fields in standard MAF format (1,167 columns in the reference run; the exact count varies with the number of OncoKB treatment, diagnostic, and prognostic entries returned for the variants in the run) |
 | `Final_result_tier2.tsv` | Bioinformaticians | Selected fields with two-row header (field names + metadata) |
 | `Final_result_tier3.tsv` | Clinical scientists | Clinically relevant fields with two-row header |
 | `Final_result_tier4.tsv` | Clinical scientists | SVIG-UK oncogenicity classification — kept separate from the annotation. Two-row header (field names; description, source and version of the classification system). One row per Tier 1 row: variant identifiers, tumour type and gene role used, final class and score, **one column per SVIG-UK code** (O1–O11, B1–B7) with the strength and points applied, the evidence behind every code, codes removed by combination rules, and the population, in silico and OncoKB values used. Every row carries `SVIG_UK_REVIEW_STATUS` (automated suggestion, to be confirmed by a clinical scientist) and `SVIG_UK_REVIEW_FLAGS`. A structured copy is written to `Final_result_tier4.json`. See [SVIG-UK oncogenicity classifier](#svig-uk-oncogenicity-classifier) |
@@ -329,7 +329,7 @@ When `--keep-tmp` is used, intermediate files are retained:
 The example below is taken from the [verification1](tests/verification1/) test run — 22 curated variants from a single sample. The variant shown is **IDH1 R132H**, a well-characterised oncogenic hotspot with OncoKB Level 1 actionability in glioma and cholangiocarcinoma.
 
 > **[Browse the full verification1 output interactively →](https://wetgi-colab.github.io/SMART/example-output.html)**
-> All three tier files (Tier 3: 78 cols · Tier 2: 700 cols · Tier 1: 1,165 cols) rendered as searchable,
+> All three tier files (Tier 3: 78 cols · Tier 2: 700 cols · Tier 1: 1,167 cols) rendered as searchable,
 > sortable tables with colour-coded OncoKB levels and per-tier column visibility controls.
 
 ---
@@ -381,17 +381,17 @@ Intended for bioinformatics QC, cohort-level analysis, and integration with down
 
 ---
 
-### Tier 1 — Full MAF &nbsp;(`Final_result_tier1.maf` · 1,165 columns)
+### Tier 1 — Full MAF &nbsp;(`Final_result_tier1.maf` · 1,167 columns)
 
 Standard MAF format carrying all non-dropped fields. Includes every `ONCOKB_TX_0` … `ONCOKB_TX_35` treatment expansion column (`ONCOKB_TX_0`–`ONCOKB_TX_35` in the reference run), every diagnostic and prognostic implication entry, plus all raw VCF FORMAT fields.
 
-> **Note on the column count.** The OncoKB treatment, diagnostic, and prognostic implications are expanded into indexed columns (`ONCOKB_TX_*`, `ONCOKB_DIAG_*`, `ONCOKB_PROG_*`). To avoid emitting a large block of permanently empty columns, this expansion is **pruned dynamically**: only the index positions populated for at least one variant in the run are kept. The reference run reaches **1,165 columns**, with TX indices 0–35 and DIAG 0–3. Consequently the exact number varies with the breadth of OncoKB evidence returned for that specific set of variants — and if *none* of the variants in a given analysis populate any of the dynamic OncoKB expansion columns, the count can fall to roughly **800**. A lower count is therefore expected behaviour for small or low-evidence variant sets, not a pipeline error. The same dynamic pruning applies to Tier 2.
+> **Note on the column count.** The OncoKB treatment, diagnostic, and prognostic implications are expanded into indexed columns (`ONCOKB_TX_*`, `ONCOKB_DIAG_*`, `ONCOKB_PROG_*`). To avoid emitting a large block of permanently empty columns, this expansion is **pruned dynamically**: only the index positions populated for at least one variant in the run are kept. The reference run reaches **1,167 columns**, with TX indices 0–35 and DIAG 0–3. Consequently the exact number varies with the breadth of OncoKB evidence returned for that specific set of variants — and if *none* of the variants in a given analysis populate any of the dynamic OncoKB expansion columns, the count can fall to roughly **800**. A lower count is therefore expected behaviour for small or low-evidence variant sets, not a pipeline error. The same dynamic pruning applies to Tier 2.
 
 Designed for direct input to downstream tools such as cBioPortal, oncoPrint generators, and custom R/Python analysis scripts.
 
 ---
 
-## Output Annotations (1,165 columns in the reference run) — [Full field reference →](docs/fields.md)
+## Output Annotations (1,167 columns in the reference run) — [Full field reference →](docs/fields.md)
 
 The final table includes annotations from multiple sources. Key field groups:
 
@@ -751,7 +751,7 @@ Two things worth knowing before you read an output:
   ([#4](https://github.com/WeTGI-colab/SMART/issues/4))
 - ~~**`tests/verification1/` has two copies of its fixture and they differ**, and three of its
   records carry a REF allele that does not match GRCh38.~~ **Fixed.** Both copies now hold the
-  same records (45 as of 2.1.0) and the three alleles are corrected, each verified against the
+  same records (45 as of 2.1.1) and the three alleles are corrected, each verified against the
   GRCh38 FASTA and
   against OncoKB. Figures published from the old fixture do not carry over.
   ([#19](https://github.com/WeTGI-colab/SMART/issues/19))

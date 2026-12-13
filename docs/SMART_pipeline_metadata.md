@@ -6,11 +6,11 @@
 ## 1. Pipeline Overview
 
 **Pipeline name:** SMART — Somatic Mutation Annotation and Reporting Tool  
-**Version:** 2.1.0 (the single source is the repository's `VERSION` file; the pipeline stamps it
+**Version:** 2.1.1 (the single source is the repository's `VERSION` file; the pipeline stamps it
 into the first line of every Tier 1 MAF)  
 **Repository:** https://github.com/WeTGI-colab/SMART  
 **DOI:** https://doi.org/10.5281/zenodo.20206503  
-**Containerisation:** Docker (`monkiky/smart:2.1.0`; images are published as
+**Containerisation:** Docker (`monkiky/smart:2.1.1`; images are published as
 `monkiky/smart:<version>`)  
 **Contact:** open an issue at https://github.com/WeTGI-colab/SMART/issues
 
@@ -187,7 +187,7 @@ run under `tests/verification1/output/`.
 
 | Software | Version | Purpose |
 |----------|---------|---------|
-| SMART | 2.1.0 | Somatic variant annotation pipeline |
+| SMART | 2.1.1 | Somatic variant annotation pipeline |
 | Docker | 29.3.1 | Container runtime |
 | Ensembl VEP | 114.0 | Functional annotation |
 | GATK | 4.6.0.0 | Coordinate liftover |
@@ -241,7 +241,7 @@ padded to the widest row in the run.
 
 | File | Format | Description |
 |------|--------|-------------|
-| `output/Final_result_tier1.maf` | MAF | All non-redundant annotation fields (1,165 columns in the committed run). First line: `#SMART_VERSION 2.1.0` |
+| `output/Final_result_tier1.maf` | MAF | All non-redundant annotation fields (1,167 columns in the committed run). First line: `#SMART_VERSION 2.1.1` |
 | `output/Final_result_tier2.tsv` | TSV | Selected fields for bioinformaticians (700 columns). Two-row header (field names + source/version metadata) |
 | `output/Final_result_tier3.tsv` | TSV | Clinically relevant fields (78 columns). Two-row header |
 | `output/Final_result_tier4.tsv` | TSV | SVIG-UK oncogenicity classification: class, score, and the codes awarded, per variant |
@@ -267,7 +267,7 @@ docker run --rm \
   -v /path/to/SMART/tests/verification1:/data \
   -v /path/to/SMART/tests/verification1/output:/results \
   -v /path/to/refs:/refs:ro \
-  monkiky/smart:2.1.0 \
+  monkiky/smart:2.1.1 \
   <ONCOKB_TOKEN> \
   --transcripts-file /data/verification1_transcripts.txt \
   --config /data/Config.yaml \
@@ -307,7 +307,7 @@ run's file, verbatim:
 
 ```
 ============================================================
-SMART — Somatic Mutation Annotation and Reporting Tool  v2.1.0
+SMART — Somatic Mutation Annotation and Reporting Tool  v2.1.1
 ============================================================
 Tool versions:
   VEP:               114.0
@@ -352,20 +352,20 @@ Config:
 
 ## 8. Reproducibility
 
-The entire pipeline runs inside a single Docker container (`monkiky/smart:2.1.0`):
+The entire pipeline runs inside a single Docker container (`monkiky/smart:2.1.1`):
 
 ```bash
-docker pull monkiky/smart:2.1.0
+docker pull monkiky/smart:2.1.1
 ```
 
 To read the version out of the image, and out of any SMART output file:
 
 ```bash
-docker run --rm --entrypoint cat monkiky/smart:2.1.0 /opt/smart/VERSION
-# → 2.1.0
+docker run --rm --entrypoint cat monkiky/smart:2.1.1 /opt/smart/VERSION
+# → 2.1.1
 
 head -1 Final_result_tier1.maf
-# → #SMART_VERSION 2.1.0
+# → #SMART_VERSION 2.1.1
 ```
 
 Three further records make a run reproducible without reference to this document:
@@ -383,7 +383,7 @@ docker run --rm \
   -v /path/to/data:/data \
   -v /path/to/results:/results \
   -v /path/to/refs:/refs:ro \
-  monkiky/smart:2.1.0 \
+  monkiky/smart:2.1.1 \
   <ONCOKB_TOKEN> \
   --transcripts-file /data/transcripts.txt \
   --config /data/Config.yaml \
@@ -397,4 +397,4 @@ docker run --rm \
 
 *Document generated: May 2026. Last checked against the code and the committed run output:
 October 2026.*  
-*SMART v2.1.0 · University Hospital Southampton*
+*SMART v2.1.1 · University Hospital Southampton*
