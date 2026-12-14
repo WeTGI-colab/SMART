@@ -135,7 +135,7 @@ if [[ -z "$ONLY" || "$ONLY" == "verification1" ]]; then
     rm -rf "$V1_OUTPUT"
     mkdir -p "$V1_OUTPUT"
 
-    # The default --ref-check fail, deliberately. Issue #19 is fixed: the three records whose
+    # The default --ref-check fail, deliberately. Legacy issue 19 is fixed: the three records whose
     # REF did not match GRCh38 have been corrected, so the fixture passes the check and the
     # suite now fails if it ever regresses. This previously carried --ref-check warn; do not
     # put it back to make a failing fixture pass.
@@ -224,7 +224,7 @@ if [[ -z "$ONLY" || "$ONLY" == "verification1" ]]; then
         # Transcript provenance: per column, did the value come from the transcript the user
         # supplied? Reported rather than enforced, because the pipeline has columns that are
         # legitimately not transcript-specific and 29 dbNSFP columns that are not resolved to
-        # the reported transcript at all (issue #29). The point is that it is stated on every
+        # the reported transcript at all (legacy issue 29). The point is that it is stated on every
         # run instead of being invisible.
         echo ""
         echo "----------------------------------------------------------------"
@@ -307,7 +307,7 @@ fi
 # Two runs over the same six variants, one pan-cancer and one with --tumour-type AML.
 # OncoKB answers differently for the same variant depending on tumour type, so the two
 # runs must differ if the tumour type reaches it. Today they do not: the suite records
-# that as XFAIL against issue #26 rather than FAIL, because a permanently red suite
+# that as XFAIL against legacy issue 26 rather than FAIL, because a permanently red suite
 # teaches people to ignore it. XPASS is counted as a failure -- it means SMART started
 # passing the tumour type and these expectations are now stale.
 if [[ -z "$ONLY" || "$ONLY" == "verification6" ]]; then
@@ -331,7 +331,7 @@ if [[ -z "$ONLY" || "$ONLY" == "verification6" ]]; then
         v6_xfail=$(tail -n +2 "$V6_RESULTS" | awk -F'\t' '$7 == "XFAIL"' | wc -l | tr -d ' ')
         v6_unexpected=$((v6_fail + v6_xpass))
         if [[ "$v6_unexpected" -eq 0 ]]; then
-            RESULTS+=("  verification6: PASS (${v6_xfail} expected failures — issue #26)")
+            RESULTS+=("  verification6: PASS (${v6_xfail} expected failures — legacy issue 26)")
             PASS_COUNT=$((PASS_COUNT + 1))
         else
             RESULTS+=("  verification6: FAIL (${v6_fail} failed, ${v6_xpass} unexpectedly passed — see $V6_RESULTS)")

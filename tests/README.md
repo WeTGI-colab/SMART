@@ -54,12 +54,12 @@ That third check is not ceremony. Ensembl's variant recoder offered `chr4:547331
 KIT D816V, which OncoKB resolves to **D820V** — a different variant — and the same happened for
 IDH2 (R149Q) and KRAS (S65I). The VEP HGVS endpoint returned all three TP53 variants
 **strand-flipped**, because it reports `allele_string` on the transcript strand and TP53 is on
-the minus strand: the identical defect as [#19](https://github.com/WeTGI-colab/SMART/issues/19),
+the minus strand: the identical defect as [#19](../docs/legacy_issues.md#19),
 reappearing. Taking the first coordinate a service returns is how #19 happened.
 
 Three OncoKB fields remain uncovered and **no variant can cover them**: `LEVEL_3B`,
 `ONCOKB_diagnosticSummary` and `ONCOKB_prognosticSummary` all require a tumour-type query,
-and the pipeline queries pan-cancer ([#26](https://github.com/WeTGI-colab/SMART/issues/26)).
+and the pipeline queries pan-cancer ([#26](../docs/legacy_issues.md#26)).
 
 ## Running them
 
@@ -189,7 +189,7 @@ Within the 146:
   same left-alignment the pipeline applies.
 - **dbNSFP** returns multi-transcript values with no indication of which is ours, and its
   positional conservation scores are unreachable for non-missense variants. Both are
-  [issue #20](https://github.com/WeTGI-colab/SMART/issues/20).
+  [legacy issue 20](../docs/legacy_issues.md#20).
 
 Coverage of the Python itself is about 28% of statements, concentrated entirely in the pure
 logic; the uncovered lines are the pipeline orchestrators and HTTP calls, which the
@@ -214,7 +214,7 @@ with open(path) as fh:
 df = pd.read_csv(path, sep="\t", skiprows=skip)
 ```
 
-This is [issue #4](https://github.com/WeTGI-colab/SMART/issues/4). It is the mistake that
+This is [legacy issue 4](../docs/legacy_issues.md#4). It is the mistake that
 produced 350 phantom mismatches on the first run of the source verifier.
 
 ## Columns that never carry a value
@@ -237,7 +237,7 @@ column: *did any variant, in any run, give it a value?* Those that never did mus
 
 | kind | meaning |
 |---|---|
-| `structural` | no variant could fill it as the pipeline runs. Changing this means changing the pipeline — e.g. everything needing a tumour-type query ([#26](https://github.com/WeTGI-colab/SMART/issues/26)) |
+| `structural` | no variant could fill it as the pipeline runs. Changing this means changing the pipeline — e.g. everything needing a tumour-type query ([#26](../docs/legacy_issues.md#26)) |
 | `cohort` | a variant would fill it and we have none. The reason names the kind of variant needed |
 
 On the current output: 1,148 columns, 106 never carry a value — 76 structural, 30 `cohort`.
@@ -264,7 +264,7 @@ response. All 26 other keys were audited and were correct; `VUS` was the only on
 ## Fixture defects, and what now prevents them
 
 `tests/verification1` had two, both fixed and both recorded in
-[issue #19](https://github.com/WeTGI-colab/SMART/issues/19) and in `verification1/README.md`.
+[legacy issue 19](../docs/legacy_issues.md#19) and in `verification1/README.md`.
 They are worth reading before comparing against any figure published from this fixture, because
 the figures changed.
 

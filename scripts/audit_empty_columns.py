@@ -26,7 +26,7 @@ How it is used
 
   structural   no variant could fill it as the pipeline runs today. Changing this means
                changing the pipeline, not the test data -- e.g. everything that needs a
-               tumour-type query, which SMART does not make (issue #26).
+               tumour-type query, which SMART does not make (legacy issue 26).
   cohort       a variant would fill it; the test cohort simply has none. This is a to-do
                list: each row names the kind of variant that would cover it.
 
@@ -54,7 +54,7 @@ def read_table(path):
     Deliberately not pandas' comment="#": it honours the marker mid-line too, so a row is
     truncated at the '#' inside a value such as ClinVar's UniProtKB:P01111#VAR_006847 and
     every later column comes back empty -- which this audit would then report as dozens of
-    broken columns (issue #4).
+    broken columns (legacy issue 4).
     """
     csv.field_size_limit(10 ** 7)
     with open(path, newline="") as fh:
@@ -64,7 +64,7 @@ def read_table(path):
     # legitimate single-column table along with them. The marker is only a comment at the
     # start of a line: '#' appears inside values too, such as ClinVar's
     # UniProtKB:P01111#VAR_006847, and treating those as comments truncates the row and loses
-    # every later column (issue #4).
+    # every later column (legacy issue 4).
     body = [l for l in lines if not l.startswith("#") and l.strip()]
     rows = [r for r in csv.reader(body, delimiter="\t") if r and any(f.strip() for f in r)]
     if not rows:

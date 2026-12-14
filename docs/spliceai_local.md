@@ -6,7 +6,7 @@ model per sample against an annotation built from your `--transcripts-file`, and
 with `--spliceai lookup`.
 
 This page is the detail behind that default, for [issue
-#2](https://github.com/WeTGI-colab/SMART/issues/2): why computing beats looking up, what was
+#2](legacy_issues.md#2): why computing beats looking up, what was
 measured, what the measurements do **not** cover, and the one known regression that ships with it.
 It began as exploratory work on a branch called `spliceai-local-compute`; that branch has been
 merged and deleted, and the findings below are kept because they are the evidence for the default,
@@ -168,7 +168,7 @@ so nothing patient-derived reaches a third party.
 Three groups of test. The first asserts what the frozen answers say about the published tool —
 that ABCA3's strongest signal is beyond 50 bp and reaches 0.2, that MET and CDKN2A come back with
 both transcripts labelled, and that the raw REF/ALT site scores are present, since those are the
-evidence issue #21 needs. The second locks in how the precomputed tables diverge, so replacing
+evidence legacy issue 21 needs. The second locks in how the precomputed tables diverge, so replacing
 them would be noticed. The third runs the model locally and requires agreement to two decimals,
 and it is the one the branch rests on; it skips where the model or the reference FASTA is absent.
 
@@ -208,7 +208,7 @@ and that measurement has not been made.
 
 Three variants received no local score when this was measured: the EGFR in-frame deletion, and
 the GNAQ and DICER1 records whose REF allele did not match GRCh38
-([#19](https://github.com/WeTGI-colab/SMART/issues/19)) — the fourth independent detector of that
+([#19](legacy_issues.md#19)) — the fourth independent detector of that
 fixture defect, after the SpliceAI lookup's omission, `verification1/verify.py`'s SKIP and the VEP
 API's 400. **The fixture has since been corrected**, so the two substitutions now score; an indel
 still does not, which is the model's own limit and not a defect. The measurement above was taken
@@ -216,7 +216,7 @@ before the correction and has not been repeated.
 
 ## The regression this default ships with
 
-**This ships a measured regression until [#21](https://github.com/WeTGI-colab/SMART/issues/21) is
+**This ships a measured regression until [#21](legacy_issues.md#21) is
 fixed.** On the development cohort, computing rather than looking up moved three TET2 variants from
 Likely Oncogenic to VUS — 391 true positives to 388 — not because the scores are wrong but because
 supplying scores that were previously absent trips the O2 cryptic-site check on an acceptor gain at
@@ -233,7 +233,7 @@ as a list because each one is a reason to read a computed score with a particula
   Replacing the release with [the Broad's fork](https://github.com/bw2/SpliceAI) would close it and
   means depending on one person's repository rather than Illumina's release — which is why it has
   not been done yet.
-- **[#21](https://github.com/WeTGI-colab/SMART/issues/21) is open**, so the measured regression in
+- **[#21](legacy_issues.md#21) is open**, so the measured regression in
   the section above is live.
 - **The 91 GB is still required on disk** although compute mode does not read it; see the note
   under [Cost](#cost).

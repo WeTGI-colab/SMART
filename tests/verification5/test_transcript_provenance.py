@@ -203,7 +203,7 @@ class TestTheRealOutput:
         rem = tp.unresolved_remnants(h, r, idx)
         assert any(c.startswith("MutationTaster") for c in rem), (
             f"MutationTaster is no longer a list -- if dbNSFP changed how it keys those "
-            f"fields, the caveat in entrypoint.sh and issue #29 should be removed. "
+            f"fields, the caveat in entrypoint.sh and legacy issue 29 should be removed. "
             f"Remnants found: {sorted(rem)}")
         assert all(c.startswith("MutationTaster") for c in rem), (
             f"something other than MutationTaster is still an unresolved list: "

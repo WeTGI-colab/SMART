@@ -1,4 +1,4 @@
-"""A multi-allelic VCF record must not fail silently (issue 33).
+"""A multi-allelic VCF record must not fail silently (legacy issue 33).
 
 One site with two or more ALTs loses its allele fraction and all its allele counts,
 because `AD` carries REF plus one count per ALT and nothing upstream splits the record,
@@ -54,7 +54,7 @@ class TestTheMultiAllelicRecordIsEmptyNotWrong:
         out = run(frame("1/2:30,23,25:0.29,0.32:78", "A,G"))
         row = out.iloc[0]
         for col in ("VAF", "t_ref_count", "t_alt_count", "t_depth"):
-            assert pd.isna(row[col]), f"{col} = {row[col]!r}; see issue 33"
+            assert pd.isna(row[col]), f"{col} = {row[col]!r}; see legacy issue 33"
 
     def test_no_count_is_taken_from_the_wrong_ad_element(self):
         """The tempting half-fix: take parts[0] and parts[1] and ignore the rest. That
@@ -100,7 +100,7 @@ class TestTheWarningIsEmitted:
         i = src.index("multi-allelic record(s) in this VCF")
         window = src[i - 200:i + 600]
         assert "bcftools norm" in window, "say how to fix it, not only that it is wrong"
-        assert "issue 33" in window
+        assert "legacy issue 33" in window
 
     def test_a_single_allelic_vcf_triggers_nothing(self):
         df = pd.DataFrame([{"CHROM": "chr9", "POS": 1, "REF": "T", "ALT": "A"}])
@@ -116,5 +116,5 @@ class TestTheCohortStillHasNone:
         multi = [l for l in open(path)
                  if not l.startswith("#") and "," in l.split("\t")[4]]
         assert not multi, (
-            f"{len(multi)} multi-allelic record(s) in the cohort now -- issue 33's "
+            f"{len(multi)} multi-allelic record(s) in the cohort now -- legacy issue 33's "
             f"behaviour is being exercised, so update these expectations")

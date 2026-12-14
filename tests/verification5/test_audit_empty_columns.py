@@ -91,7 +91,7 @@ class TestWhichColumnsCountAsEmpty:
         assert aec.always_empty(h, r) == []
 
     def test_the_hash_inside_a_value_does_not_truncate_the_row(self, tmp_path):
-        """Issue #4: a '#' mid-line is not a comment. ClinVar writes them inside values."""
+        """Legacy issue 4: a '#' mid-line is not a comment. ClinVar writes them inside values."""
         p = write_maf(tmp_path, ["A", "B"],
                       [["UniProtKB:P01111#VAR_006847", "kept"]])
         h, r = aec.read_table(p)

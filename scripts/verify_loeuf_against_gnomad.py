@@ -71,7 +71,7 @@ ADDED_COLUMNS = ("chrom", "start", "end")
 # rows, 113 chrY rows, and native values for every gene listed above. Upgrading is not a
 # file swap, which is why this stays pinned to v4.1 for now -- on the 17,460 genes with a
 # MANE Select row in both releases, 750 more reach the missense-Z threshold of 3.09 and
-# 21 fewer do, none of them on a sex chromosome. Tracked as issue 31.
+# 21 fewer do, none of them on a sex chromosome. Tracked as legacy issue 31.
 #
 # Backfilling chrX from v2.1.1 instead, the obvious move before v4.1.1 existed, would
 # have been wrong twice: v2.1.1 reaches 3.09 for only 749 of the 1,470 genes v4.1 reaches
@@ -218,7 +218,7 @@ def main(argv=None):
             print("       750 more reach the missense-Z threshold of 3.09 and 21 fewer do.")
             print("       O8's 'not evaluated' note for X-linked genes, the LOEUF")
             print("       description in Config.yaml and the 3.09 threshold itself all need")
-            print("       revisiting before this table is annotated against. See issue 31.")
+            print("       revisiting before this table is annotated against. See legacy issue 31.")
         else:
             print("       autosomes only, as gnomAD v4 publishes -- no chrX/chrY constraint")
 

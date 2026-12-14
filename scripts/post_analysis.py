@@ -594,7 +594,7 @@ def expand_oncokb_json_arrays(df):
                 # oncokb2.0.py writes only the level and the summary, and all three raw
                 # columns are tier: drop -- so the per-entry prognostic detail (which
                 # tumour type, which alterations, which PMIDs behind a LEVEL_Px1) reaches
-                # no delivered tier. Measured: populated on 11 of 45 rows. See issue 36.
+                # no delivered tier. Measured: populated on 11 of 45 rows. See legacy issue 36.
                 print(f"  {src_col}: {n_unparsed} of {len(parsed)} rows hold a value this "
                       f"parser cannot read (stringified Python repr, not JSON) — not "
                       f"expanded here; the per-entry columns come from oncokb2.0.py and "
@@ -807,7 +807,7 @@ def add_vaf_column(df, ad_column="AD"):
                 # Multi-allelic: AD carries REF plus one count per ALT, and nothing
                 # upstream splits the record, so there is no single ALT this row is about
                 # and no element that can be picked without guessing. Empty rather than
-                # wrong, and warned about at read time. See issue 33.
+                # wrong, and warned about at read time. See legacy issue 33.
                 return None, None, None
             ref, alt = int(float(parts[0])), int(float(parts[1]))
             return ref, alt, ref + alt
@@ -840,8 +840,8 @@ def add_vaf_column(df, ad_column="AD"):
 
 
 # === Step 5b: Annotation flags ===
-# github.com/WeTGI-colab/SMART/issues/14 (SpliceAI evidence on LOW/MODIFIER rows)
-# github.com/WeTGI-colab/SMART/issues/15 (the TERT promoter hotspot positions)
+# docs/legacy_issues.md#14 (SpliceAI evidence on LOW/MODIFIER rows)
+# docs/legacy_issues.md#15 (the TERT promoter hotspot positions)
 # Both ask for the same thing: a row a filter would drop must be keepable on its
 # evidence. See docs/annotation_flags.md.
 SPLICEAI_DS_COLUMNS = ("SpliceAI_pred_DS_AG", "SpliceAI_pred_DS_AL",

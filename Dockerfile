@@ -125,10 +125,10 @@ RUN TF_PKG="tensorflow-cpu==2.15.*"; \
 # images: smart:1.0.7 shipped annotator 4bfe720 (2026-06-25) while 1.0.8, 2.0.0 and
 # 2.1.0 all shipped 77521cd (2026-08-25) -- a difference nothing recorded. It also makes
 # a collaborator's bug report unanswerable, because the code they ran cannot be
-# identified from the version they name (issue 32).
+# identified from the version they name (legacy issue 32).
 #
 # Moving the pin is a deliberate act: the annotator decides how every variant is queried
-# (see resolve_query_type_for_row, whose fallback to Genomic_Change issue 32 turns on),
+# (see resolve_query_type_for_row, whose fallback to Genomic_Change legacy issue 32 turns on),
 # so a change there changes clinical output. Bump it with a measured run, not silently.
 ARG ONCOKB_ANNOTATOR_COMMIT=77521cd2fc568422d87d84b73c24ca65b670a8e4
 RUN git clone https://github.com/oncokb/oncokb-annotator.git /opt/oncokb-annotator && \
@@ -151,7 +151,7 @@ RUN pip3 install --no-cache-dir -r /opt/oncokb-annotator/requirements/common.txt
 # to the columns OncoKB adds: ClinVar disease names, OncoKB summaries and drug names are all
 # affected. `Diffuse_low-grade_glioma,_MAPK_pathway-altered` reaches the MAF as
 # `MAPK_pathwayaltered`, which is not a term that exists and no longer matches its source.
-# See issue 27.
+# See legacy issue 27.
 #
 # Safe to remove: the fold is the last operation before the write and feeds nothing. The API
 # calls happen earlier, on the parsed row values, so nothing downstream in the annotator sees
@@ -163,7 +163,7 @@ RUN pip3 install --no-cache-dir -r /opt/oncokb-annotator/requirements/common.txt
 # than assumed), absent after, and the file must still parse.
 RUN f=/opt/oncokb-annotator/AnnotatorCore.py && \
     grep -q "rowstr.encode('ascii', 'ignore')" "$f" && \
-    sed -i "s|^\( *\)rowstr = rowstr.encode('ascii', 'ignore').decode('ascii')|\1# SMART: ASCII fold removed, see issue 27 -- it deleted every non-ASCII character|" "$f" && \
+    sed -i "s|^\( *\)rowstr = rowstr.encode('ascii', 'ignore').decode('ascii')|\1# SMART: ASCII fold removed, see legacy issue 27 -- it deleted every non-ASCII character|" "$f" && \
     ! grep -q "rowstr.encode('ascii', 'ignore')" "$f" && \
     python3 -c "import ast; ast.parse(open('$f').read())" && \
     echo "AnnotatorCore.py: ASCII fold removed"

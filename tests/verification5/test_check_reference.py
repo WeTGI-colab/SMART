@@ -305,7 +305,7 @@ class TestTheCorrectedFixture:
         for vid, (chrom, pos, ref, alt) in self.CORRECTED.items():
             assert re.search(rf"^{chrom}\t{pos}\t{vid}\t{ref}\t{alt}\t", text, re.M), (
                 f"{vid} does not carry the corrected alleles {ref}>{alt} at {chrom}:{pos}; "
-                f"if the fixture was regenerated, it has reintroduced issue #19")
+                f"if the fixture was regenerated, it has reintroduced legacy issue 19")
 
     def test_the_strand_flipped_alleles_are_gone(self):
         """The specific wrong values, named, so a partial revert is caught too."""

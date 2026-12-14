@@ -49,7 +49,7 @@ WANT = [
 ]
 
 # DS_*_REF and DS_*_ALT are the raw site scores, which a delta cannot replace: they say whether
-# a splice site was already there. That is the evidence issue #21 needs.
+# a splice site was already there. That is the evidence legacy issue 21 needs.
 KEEP = ("t_id", "t_priority", "t_refseq_ids", "g_name", "t_strand",
         "DS_AG", "DS_AL", "DS_DG", "DS_DL", "DP_AG", "DP_AL", "DP_DG", "DP_DL",
         "DS_AG_REF", "DS_AG_ALT", "DS_AL_REF", "DS_AL_ALT")

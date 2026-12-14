@@ -13,6 +13,33 @@ the repository between releases can see what is changing and why. An output file
 an unreleased version came from a development run, and the entry below is where to find out
 what that run did differently from the last published image.
 
+## [unreleased]
+
+Documentation only — no pipeline behaviour changes. Noted here rather than folded into 2.1.1
+because the `monkiky/smart:2.1.1` image was already built and pushed when these landed, and one
+of them touches the `Dockerfile`. A rebuild of 2.1.1 from this tree would therefore differ by one
+comment from the published image. That is the drift [legacy issue
+32](docs/legacy_issues.md#32) is about, so it is recorded rather than left to be discovered.
+
+### Fixed
+- **Every link to an issue of this repository returned 404.** `WeTGI-colab/SMART` has no issue
+  tracker history: it was created on 26 October 2026 from a squashed commit, and the issues the
+  code and docs refer to were written in a repository that is no longer reachable. 48 markdown
+  links, 4 bare URLs and 73 plain-text mentions pointed at numbers that did not exist here.
+
+  Added `docs/legacy_issues.md`, a register of all 19 numbers the repository refers to, each with
+  what it was about and where it is discussed, and marked which are still open (21, 26, 28, 36).
+  All links now resolve there. Plain-text mentions read "legacy issue N", so a number in a
+  comment is never mistaken for one in this repository's tracker, which starts at #1 and is
+  unrelated.
+
+  Verified: 17 numbers linked, all 17 have an anchor, all 9 relative paths resolve to a file that
+  exists, 0 dead URLs remain.
+
+  `test_the_open_questions_are_kept_rather_than_dropped` matched `issues/21` to prove the open
+  SpliceAI caveat had not been quietly dropped; it now matches `legacy_issues.md#21`. What the
+  test guards is unchanged.
+
 ## [2.1.1] — 2026-12-13
 
 ### Added
@@ -104,8 +131,8 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
 
 ### Added
 - **SpliceAI is computed against the reported transcripts by default, or looked up on request**
-  (`--spliceai compute|lookup`, `--spliceai-mask 0|1`; [#2](https://github.com/WeTGI-colab/SMART/issues/2),
-  [#22](https://github.com/WeTGI-colab/SMART/issues/22)). Illumina's precomputed tables carry no
+  (`--spliceai compute|lookup`, `--spliceai-mask 0|1`; [#2](docs/legacy_issues.md#2),
+  [#22](docs/legacy_issues.md#22)). Illumina's precomputed tables carry no
   transcript — one score per gene, computed on GENCODE v24 canonical of December 2015 — and were
   generated within a ±50 bp window, measured as exactly 50 over 199,971 records. Neither is
   configurable: both are properties of the files. For 16 of the 519 TSO500 transcripts the
@@ -142,7 +169,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   warned about per sample.
 
   **Known limitation.** Supplying scores where there were none activates
-  [#21](https://github.com/WeTGI-colab/SMART/issues/21): three TET2 variants in the development
+  [#21](docs/legacy_issues.md#21): three TET2 variants in the development
   cohort move from Likely Oncogenic to VUS because the O2 cryptic-site check fires on an acceptor
   gain at +1 bp, which is the model re-detecting the junction the variant destroys rather than an
   alternative site. Masking does not prevent it. The rule is wrong independently of this change,
@@ -197,8 +224,8 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   therefore a wrong classification. Documented in `docs/reference_check.md`.
 
 - **Annotation flags, so a filter cannot drop a variant before its evidence is read**
-  ([#14](https://github.com/WeTGI-colab/SMART/issues/14),
-  [#15](https://github.com/WeTGI-colab/SMART/issues/15)). SpliceAI already reached the output
+  ([#14](docs/legacy_issues.md#14),
+  [#15](docs/legacy_issues.md#15)). SpliceAI already reached the output
   (`SpliceAI_pred_DS_*`, columns 1093–1096 of the 1,165-column Tier 1 MAF) and the two TERT
   promoter hotspots were already
   annotated correctly as `5'Flank`, but a filter on `Variant_Classification` or on `IMPACT`
@@ -219,7 +246,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   columns) that both columns are added, parse the numeric cells VEP actually writes and reach
   the Tier 2 and Tier 3 sheets. Documented in `docs/annotation_flags.md`.
 
-- **Field provenance taken from the VCFs** (`scripts/vcf_metadata.py`, [#16](https://github.com/WeTGI-colab/SMART/issues/16)). The description, source
+- **Field provenance taken from the VCFs** (`scripts/vcf_metadata.py`, [#16](docs/legacy_issues.md#16)). The description, source
   and version of every column used to come from `Config.yaml`, maintained by hand, which had
   drifted: `hotspot` was attributed to Cancer Hotspots when the variant caller writes it,
   `FractionInformativeReads` to Manta when DRAGEN writes it, six further DRAGEN fields had no
@@ -454,7 +481,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   form of "outside any conditional".
 
 - **A multi-allelic VCF record loses its allele fraction and every allele count, silently**
-  ([#33](https://github.com/WeTGI-colab/SMART/issues/33)). Measured: `AD=55,23` gives
+  ([#33](docs/legacy_issues.md#33)). Measured: `AD=55,23` gives
   VAF 0.295; `AD=30,23,25` gives **NaN** for `VAF`, `t_ref_count`, `t_alt_count` and
   `t_depth`. Empty is the right answer while the allele is unresolved -- a count taken from
   the wrong `AD` element is a plausible number attributed to the wrong variant -- but it
@@ -536,7 +563,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   while `1.0.8`, `2.0.0` and `2.1.0` all ship `77521cd` (2026-08-25) -- a difference nothing
   recorded. Two images carrying the same SMART version could annotate differently, and a
   collaborator's bug report could not be reproduced, because the code they ran cannot be
-  identified from the version they name. That is how [#32](https://github.com/WeTGI-colab/SMART/issues/32)
+  identified from the version they name. That is how [#32](docs/legacy_issues.md#32)
   came to describe behaviour that no current image has. Pinned at `77521cd` with the commit
   asserted after checkout, and the `|| true` that covered the optional requirements file moved
   off that assertion -- on one chain it would have left an image built from an unknown commit
@@ -611,7 +638,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   gene names recorded as contigs.
 
 - **The chrX gap in O8 is upstream, and upstream has since closed it**
-  ([#31](https://github.com/WeTGI-colab/SMART/issues/31)). The per-gene note added earlier
+  ([#31](docs/legacy_issues.md#31)). The per-gene note added earlier
   distinguished "looked up and below threshold" from "never looked up"; the open question was
   rebuilding the table to include the sex chromosomes.
 
@@ -685,7 +712,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   immediately reports 115 further unexamined blanks.
 
   **And the fix above was itself one step too late**, which a collaborator's report on an
-  older release ([#32](https://github.com/WeTGI-colab/SMART/issues/32)) exposed. It was made
+  older release ([#32](docs/legacy_issues.md#32)) exposed. It was made
   in `post_analysis`, which runs *after* MafAnnotator, so the table OncoKB is queried from
   still carried `vcf2table`'s `df["End_Position"] = df["END"]` -- INFO `END`, which only
   structural variants write. Measured on the 44-variant cohort: **4 of 44 rows** reached the
@@ -767,7 +794,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   Rebuilt from the nightly TSV with liftover: 8 header lines where there was 1, three
   parseable `##INFO` declarations where there were none, 781 records, no symbolic ALTs, and
   `1:8013449` retrievable. The old file is kept outside the repository. **This also reframes
-  [#24](https://github.com/WeTGI-colab/SMART/issues/24)**: the "38% of CIViC records carry a
+  [#24](docs/legacy_issues.md#24)**: the "38% of CIViC records carry a
   symbolic ALT" figure was a property of the stale artefact, not of what the builder produces.
 
 - **Reference files are now verified before anything is annotated against them**
@@ -791,7 +818,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   non-zero, and `verify` fails an entry carrying recorded defects even when every byte matches.
 
 - **The OncoKB annotator's ASCII fold is removed at build time**
-  ([#27](https://github.com/WeTGI-colab/SMART/issues/27)). `append_annotation_to_file` ended
+  ([#27](docs/legacy_issues.md#27)). `append_annotation_to_file` ended
   with `rowstr.encode('ascii', 'ignore').decode('ascii')`, deleting every non-ASCII character
   from every row it wrote -- and it rewrites the whole MAF, so the loss was not confined to the
   columns OncoKB adds. 430 characters across 18 kinds were being removed:
@@ -812,7 +839,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   and three tests asserting a difference in `≥` or `β` is caught.
 
 - **O8 was recorded as "not met" for genes it had never been looked up for**
-  ([#31](https://github.com/WeTGI-colab/SMART/issues/31)). The "not evaluated" guard tested
+  ([#31](docs/legacy_issues.md#31)). The "not evaluated" guard tested
   whether the gnomAD constraint *table* had loaded, which it always has; the table covers 22
   autosomes and carries no chrX or chrY rows, so every X-linked tumour suppressor -- ATRX,
   KDM6A, BCOR, STAG2, DDX3X, PHF6, GATA1, BTK, AR among them -- returned nothing from the
@@ -838,7 +865,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   chromosome**, and `Resistance` with LEVEL_R1) and a constructed BRAF MNV, because
   `entrypoint.sh` warns that the released SpliceAI model silently scores no multi-nucleotide
   variant and that warning path had never run in a test. TERT `C228A` was added last, from
-  [#32](https://github.com/WeTGI-colab/SMART/issues/32): it gives the cohort its first case of
+  [#32](docs/legacy_issues.md#32): it gives the cohort its first case of
   **two different ALTs at one position**, which is where a merge keyed on coordinates alone
   loses a row, and it covers the blank-protein query path that issue is about.
 
@@ -880,7 +907,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
 
 - **dbNSFP predictors now describe the transcript the user supplied**
   (`--dbnsfp-transcript-match 0|1`, default 1;
-  [#29](https://github.com/WeTGI-colab/SMART/issues/29)). dbNSFP holds one value per
+  [#29](docs/legacy_issues.md#29)). dbNSFP holds one value per
   transcript, and the plugin was run without `transcript_match=1`, so every cell kept every
   transcript's value, `&`-separated and parallel to `Ensembl_transcriptid`, with nothing
   marking which element was the reported one. On the test cohort that was 550 cells across 25
@@ -915,7 +942,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   difference, and a subset, still fail.
 
 - **The two TERT promoter hotspots are now in the test cohort, so
-  [#15](https://github.com/WeTGI-colab/SMART/issues/15) is verified rather than asserted.**
+  [#15](docs/legacy_issues.md#15) is verified rather than asserted.**
   `svig_uk_canonical_variants.tsv` carries them as `genomic:` rows and
   `load_canonical_genomic()` returns exactly `{('5','1295113','G','A'),
   ('5','1295135','G','A')}`, which was true and demonstrable all along. What was not
@@ -950,7 +977,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
 ### Fixed
 - **Three of `verification1`'s twenty-two records carried a REF allele that does not exist at
   that position in GRCh38, so the suite had been verifying the wrong variants**
-  ([#19](https://github.com/WeTGI-colab/SMART/issues/19)). `GNAQ_Q209L` and `DICER1_E1705K` had
+  ([#19](docs/legacy_issues.md#19)). `GNAQ_Q209L` and `DICER1_E1705K` had
   their alleles written on the gene's strand rather than the genome's -- both are minus-strand
   genes -- and `EGFR_del19` was written as the deleted bases without an anchor base, with the
   last one wrong. VEP does not reject such a record: it takes the reference base from the FASTA
@@ -1046,7 +1073,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   now read `vus`.
 
 - **`verification3` had been failing since SMART 2.0 landed, and its failure silently aborted
-  the rest of the suite** ([#25](https://github.com/WeTGI-colab/SMART/issues/25)). Its OncoKB
+  the rest of the suite** ([#25](docs/legacy_issues.md#25)). Its OncoKB
   expectations were written in the repository's first commit and record 1.x behaviour: a variant
   annotated on a transcript that puts it at a different protein position was queried by that
   protein change, OncoKB had no record of it, and every field came back `Unknown`. 2.0
@@ -1067,7 +1094,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   but only a `SAME` or a `MISMATCH` now fails the suite, which is how `verification1` already
   behaved.
 
-- **CIViC: the verifier blamed the wrong thing** ([#24](https://github.com/WeTGI-colab/SMART/issues/24),
+- **CIViC: the verifier blamed the wrong thing** ([#24](docs/legacy_issues.md#24),
   since closed). VEP annotates CIViC with `exact` matching, which requires the alleles to agree,
   and a symbolic ALT (`<inframe_deletion>`, `<N_A>`, `<frameshift_variant>` …) can therefore
   never match. The misleading note the verifier printed ("snapshot may be outdated") is
@@ -1146,7 +1173,7 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   described as population frequencies, one of which was the patient's allele fraction. The
   description and source are corrected; the computed values never changed. Found while adding
   the annotation flags, and the same class of drift as
-  [#16](https://github.com/WeTGI-colab/SMART/issues/16).
+  [#16](docs/legacy_issues.md#16).
 - **Duplicate `VAF` key in `create_config/ConfigORIGINAL.yaml`.** The field was defined twice;
   in YAML the later definition silently wins, so the first was dead. Consolidated into one.
 
@@ -1177,14 +1204,14 @@ SMART stays an annotation pipeline (Tiers 1–3); classification is a separate o
   161 unit tests; there are five, a sixth verifier for the annotation sources, and 632 unit
   tests **as of this entry** — the suite has since grown past 1,000, and those figures are now
   checked against the repository rather than restated by hand. It also gave verification1 as 18 variants, a figure taken from the stale plain-text
-  copy of a fixture that exists in two differing versions ([#19](https://github.com/WeTGI-colab/SMART/issues/19));
+  copy of a fixture that exists in two differing versions ([#19](docs/legacy_issues.md#19));
   it is 22. `tests/verification1/README.md` recorded the same 18, and its variant table
   documented `GNAQ_Q209L` as `p.Gln209=` and `DICER1_E1705K` as `p.E1705*` — the annotations
   produced by that fixture's strand-flipped alleles, written up as though intended. Both READMEs
   now state what each suite does not cover: `verify.py` reaches only sources with a REST API,
   which is 219 of the 425 described columns, and `tests/verify_local_sources.py` covers the
   other 151. `run_all_verifications.sh` gained a `localsources` suite. Both READMEs also warn
-  against reading a MAF with `comment="#"` ([#4](https://github.com/WeTGI-colab/SMART/issues/4)).
+  against reading a MAF with `comment="#"` ([#4](docs/legacy_issues.md#4)).
 
 - Canonical variants list and combination-rule citations updated to guideline v1.1:
   RUNX1 c.601G>A corrected to c.602G>A, H3-3B c.111G>C removed, NPM1 types A, B and D

@@ -35,8 +35,8 @@ The live OncoKB API is the ground truth, queried twice per variant: once with no
 type, once with `tumorType=AML`. Then:
 
   pan_vs_api   the pan-cancer run against the pan-cancer answer     -> must PASS
-  aml_vs_api   the AML run against the AML answer                   -> XFAIL, issue #26
-  pan_vs_aml   the two runs against each other                      -> XFAIL, issue #26
+  aml_vs_api   the AML run against the AML answer                   -> XFAIL, legacy issue 26
+  pan_vs_aml   the two runs against each other                      -> XFAIL, legacy issue 26
 
 `aml_vs_api` and `pan_vs_aml` are expected to fail *today*, and are recorded as XFAIL rather
 than FAIL. A permanently red suite teaches people to ignore it; a recorded expectation does
@@ -292,7 +292,7 @@ def main(argv=None):
             per_field[field] = ("PASS" if truth_pan.get(field) == truth_tt.get(field)
                                 else "XFAIL")
         compare("aml_vs_api", smart_aml, truth_tt, "smart", "truth", variant_id,
-                "issue #26: no -t and no ONCOTREE_CODE reaches MafAnnotator, so the AML "
+                "legacy issue 26: no -t and no ONCOTREE_CODE reaches MafAnnotator, so the AML "
                 "run asks a pan-cancer question", out, expect_per_field=per_field)
 
         # 3. And the two runs should differ from each other wherever the API's answers do.
@@ -312,7 +312,7 @@ def main(argv=None):
                     "truth": f"pan={truth_pan.get(field)} aml={truth_tt.get(field)}",
                     "expected": "XFAIL",
                     "result": "XFAIL" if same_in_smart else "XPASS",
-                    "note": "issue #26: the API's two answers differ here; SMART's two runs "
+                    "note": "legacy issue 26: the API's two answers differ here; SMART's two runs "
                             "should differ too",
                 })
 
@@ -339,7 +339,7 @@ def main(argv=None):
     unexpected = counts.get("FAIL", 0) + counts.get("XPASS", 0)
     if counts.get("XPASS"):
         print(f"\n  {counts['XPASS']} check(s) passed that were expected to fail. If SMART now "
-              f"passes the\n  tumour type to OncoKB, issue #26 is fixed and this suite's "
+              f"passes the\n  tumour type to OncoKB, legacy issue 26 is fixed and this suite's "
               f"expectations need\n  updating -- change the XFAILs to PASS.")
     if counts.get("FAIL"):
         print(f"\n  {counts['FAIL']} unexpected failure(s):")

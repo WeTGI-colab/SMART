@@ -42,7 +42,7 @@ So for an AML sample carrying `EGFR L858R`, SMART reports LEVEL_1 and eleven lun
 drugs, where OncoKB's AML answer is that there is no therapeutic evidence. And `LEVEL_3B` —
 "FDA-approved in a *different* tumour type", which is exactly the caveat a reporting
 scientist needs — is only ever returned when a tumour type is supplied, so it can never
-appear in SMART's output as it stands. Tracked as issue #26.
+appear in SMART's output as it stands. Tracked as legacy issue 26.
 
 There is a mitigation worth knowing: SMART does expand all of OncoKB's treatments with
 their `levelAssociatedCancerType`, so the fact that the LEVEL_1 belongs to melanoma is

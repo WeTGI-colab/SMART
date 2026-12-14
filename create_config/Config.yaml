@@ -481,7 +481,7 @@ fields:
       release in use publishes no chrX or chrY constraint, so no value is reported for
       an X-linked or Y-linked gene. gnomAD v4.1.1 added the sex chromosomes and v4.1.2
       is current; upgrading recalibrates the autosomes as well, so it is a revalidation
-      rather than a file swap. See issue 31'
+      rather than a file swap. See legacy issue 31'
     source: 'gnomAD v4.1 gene constraint release (no accompanying paper; documented in
       the release notes and the Hail Table README, methods descending from Samocha 2014,
       Lek 2016 and Karczewski 2020). NB Chen et al. Nature 625:92-100 (2024) is a

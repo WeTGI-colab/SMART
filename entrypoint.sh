@@ -25,11 +25,11 @@ Optional (full pipeline):
   --transcripts-file FILE  Transcript list for prioritisation (required when token given)
   --spliceai compute|lookup  Compute SpliceAI against the reported transcripts (default:
                            compute) or look it up in the precomputed tables. The tables
-                           carry no transcript and use a +/-50 bp window; see issue #2
+                           carry no transcript and use a +/-50 bp window; see legacy issue 2
   --dbnsfp-transcript-match 0|1
                            Return dbNSFP predictors for the reported transcript only (1,
                            default) or for every transcript, '&'-separated and unlabelled
-                           (0, the old behaviour). See issue #29.
+                           (0, the old behaviour). See legacy issue 29.
   --spliceai-mask 0|1      Raw (0) or masked (1) scores. Default 1, which is what the
                            model's developers recommend for variant interpretation
   --config FILE            YAML config file for post_analysis (required when token given)
@@ -130,12 +130,12 @@ fi
 TRANSCRIPTS_FILE=""
 # SpliceAI: compute the scores against the reported transcripts (default) or look them up
 # in Illumina's precomputed tables. The tables carry no transcript, were generated on
-# GENCODE v24 and within a +/-50 bp window; see issue #2. Masked is what the model's
+# GENCODE v24 and within a +/-50 bp window; see legacy issue 2. Masked is what the model's
 # developers recommend for variant interpretation, and what this laboratory uses.
 SPLICEAI_MODE="compute"
 SPLICEAI_MASK="1"
 # dbNSFP holds one value per transcript. 1 returns only the reported transcript's; 0 returns
-# every transcript's, '&'-separated, with nothing marking which is ours (issue #29).
+# every transcript's, '&'-separated, with nothing marking which is ours (legacy issue 29).
 DBNSFP_TX_MATCH="1"
 REF_DIR=""
 CONFIG_FILE=""
@@ -431,7 +431,7 @@ if [[ -e "$DBNSFP_FILE" && -e "${DBNSFP_FILE}.tbi" ]]; then
     # Without it dbNSFP returns one value per transcript, '&'-separated and parallel to
     # Ensembl_transcriptid, and marks none as the reported one -- on verification1 that is
     # 550 cells across 25 columns, of which 190 had a different value first and 143 had no
-    # value for the reported transcript at all while showing another's. See issue #29.
+    # value for the reported transcript at all while showing another's. See legacy issue 29.
     #
     # Two caveats from the plugin's own documentation. It warns that the flag can return
     # nothing where VEP's and dbNSFP's Ensembl transcript versions differ, so a row whose

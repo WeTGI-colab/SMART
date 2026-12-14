@@ -7,7 +7,7 @@ What this measures
 SMART annotates splicing by looking variants up in Illumina's precomputed score files. Those
 carry no transcript -- one score per gene, computed on GENCODE v24 canonical (December 2015) --
 and were precomputed within a +/-50 bp window, verified by scanning the files (max |delta
-position| = 50 over 199,971 records). Issue #2 has the detail.
+position| = 50 over 199,971 records). Legacy issue 2 has the detail.
 
 Running the model locally removes both limits: the annotation is ours, so the score describes
 the transcript we report, and the distance is a parameter. The open question is not whether that
@@ -64,7 +64,7 @@ def read_maf(path):
 
     `comment="#"` is wrong on a MAF: a comment character is honoured mid-line, so a row is
     truncated at the '#' inside a value such as ClinVar's UniProtKB:P01111#VAR_006847. See
-    issue #4.
+    legacy issue 4.
     """
     csv.field_size_limit(10 ** 7)
     with open(path, newline="") as fh:

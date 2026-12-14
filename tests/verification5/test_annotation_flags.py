@@ -1,8 +1,8 @@
 """
 Unit tests for the annotation flags in scripts/post_analysis.py.
 
-Issues: github.com/WeTGI-colab/SMART/issues/14 (SpliceAI evidence on LOW/MODIFIER rows)
-        github.com/WeTGI-colab/SMART/issues/15 (the TERT promoter hotspot positions)
+Issues: docs/legacy_issues.md#14 (SpliceAI evidence on LOW/MODIFIER rows)
+        docs/legacy_issues.md#15 (the TERT promoter hotspot positions)
 
 A consequence- or impact-based filter removes Silent/Intron/5'Flank rows before anyone
 reaches the SpliceAI columns, so the evidence is present and the row is gone. Two columns
@@ -373,7 +373,7 @@ class TestAgainstARealMaf:
     def _real():
         # not comment="#": pandas honours it mid-line, so a row is truncated at the
         # '#' inside a value such as ClinVar's UniProtKB:P01111#VAR_006847 and every
-        # later column comes back empty (issue #4)
+        # later column comes back empty (legacy issue 4)
         skip = 0
         with open(REAL_MAF) as fh:
             for line in fh:

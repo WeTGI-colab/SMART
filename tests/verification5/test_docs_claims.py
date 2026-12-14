@@ -515,11 +515,16 @@ class TestSpliceaiLocalDescribesTheShippedDefault:
             assert pin in text, f"the page does not state the shipped pin {pin}"
 
     def test_the_open_questions_are_kept_rather_than_dropped(self):
-        """Rewriting the framing must not quietly promote the caveats to solved. #21 is open
-        and the 91 GB is still required on disk, both of which a reader needs."""
+        """Rewriting the framing must not quietly promote the caveats to solved. Legacy issue
+        21 is open and the 91 GB is still required on disk, both of which a reader needs.
+
+        The reference is matched as legacy_issues.md#21 and not as a github.com/.../issues/21
+        URL: the tracker those numbers belong to did not survive the move to this repository,
+        so the links point at docs/legacy_issues.md instead. See that page.
+        """
         text = doc("spliceai_local.md")
         assert "## Open questions" in text
-        assert "issues/21" in text
+        assert "legacy_issues.md#21" in text
         assert "REQUIRED_PATHS" in text
 
     def test_the_tables_are_still_required_on_disk(self):

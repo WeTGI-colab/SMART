@@ -131,7 +131,7 @@ TRUTHY = {"true", "yes", "present"}
 def ascii_fold(s):
     """Formerly dropped non-ASCII characters to match what the annotator deleted. Now a no-op.
 
-    While issue 27 was open, every row MafAnnotator wrote lost any character outside ASCII --
+    While legacy issue 27 was open, every row MafAnnotator wrote lost any character outside ASCII --
     `rowstr.encode('ascii', 'ignore')` in `append_annotation_to_file` -- so this folded the
     source the same way rather than reporting a difference the pipeline could not avoid.
 
@@ -143,7 +143,7 @@ def ascii_fold(s):
     Keeping the fold would now be worse than useless: both sides would still be folded
     identically and still agree, so a genuine disagreement in exactly those characters would
     pass unnoticed -- a test comparing two mutilated values and finding them equal, which is
-    how issue 29's ONCOKB_VUS went unnoticed for years. Left as an identity function, named
+    how legacy issue 29's ONCOKB_VUS went unnoticed for years. Left as an identity function, named
     and documented, so the next reader finds the reasoning rather than an unexplained removal.
     """
     return str(s)
@@ -191,7 +191,7 @@ def read_maf(path, **kw):
     in a line, not only at its start, so a row is silently truncated at the first '#' in
     any field and every later column comes back empty. Real annotation values contain
     '#' -- ClinVar's CLNVI holds `UniProtKB:P01111#VAR_006847` -- so that read drops the
-    rest of the row. See issue #4. The leading `#SMART_VERSION` lines are skipped by
+    rest of the row. See legacy issue 4. The leading `#SMART_VERSION` lines are skipped by
     counting them instead.
     """
     skip = 0
@@ -332,7 +332,7 @@ def check_spliceai(refs, row, cols):
     # In compute mode the table holds scores from the model, computed against the reported
     # transcript over a 500 bp window; this source is the precomputed table, on GENCODE v24
     # canonical over 50 bp. Comparing them does not test the pipeline -- the two differing is
-    # the entire point of issue #2 -- and it produced 142 of this suite's mismatches, e.g.
+    # the entire point of legacy issue 2 -- and it produced 142 of this suite's mismatches, e.g.
     # DP_AG 59 against 6. Compute mode is verified instead against the Broad's own service,
     # in tests/verification5/test_spliceai_lookup_agreement.py.
     if computed_locally(row):
@@ -365,12 +365,12 @@ def check_spliceai(refs, row, cols):
 # So a splice, intronic or synonymous variant gets nothing from dbNSFP however much the
 # source file holds at that position -- which is why the two TP53 splice variants produced
 # 24 "mismatches" where the source had real values and the table was empty. The plugin takes
-# `consequence=ALL` to widen it; whether SMART should pass that is issue #28, not something
+# `consequence=ALL` to widen it; whether SMART should pass that is legacy issue 28, not something
 # this comparison can assume.
 # entrypoint.sh runs `spliceai ... -D 500`, so a delta position beyond this cannot have come
 # from the pipeline and means a corrupted or mis-merged field. (The model's own default is 50,
 # and the precomputed tables were built at that; 500 is one of the two things compute mode
-# exists to change -- see issue #2.)
+# exists to change -- see legacy issue 2.)
 SPLICEAI_MAX_DISTANCE = 500
 
 DBNSFP_CONSEQUENCES = {"missense_variant", "stop_lost", "stop_gained", "start_lost"}
@@ -682,7 +682,7 @@ def fetch_frequencies(chrom, pos, ref, alt, cache_dir, sleep=0.2):
                 # 4xx other than 429 is a permanent refusal of this request, not congestion.
                 # A 400 here usually means the variant itself is malformed -- the API rejects
                 # a substitution whose ALT equals the reference base, which is how a
-                # strand-flipped allele presents (see issue #19).
+                # strand-flipped allele presents (see legacy issue 19).
                 if 400 <= e.code < 500 and e.code != 429:
                     return None, f"ERROR: VEP API rejected the request (HTTP {e.code})"
                 # 429 means we are asking too fast; honour Retry-After when it is given
@@ -882,7 +882,7 @@ def run(maf_path, refs, modules, out_path, cache_dir=None, sleep=0.2):
     # VEP's own fields, which Config.yaml attributes to ClinVar: they come from
     # --everything, not from our --custom ClinVar annotation, so they are not in
     # clinvar.vcf.gz and must not be compared against it. The misattribution is itself
-    # provenance drift of the kind issue #16 is about.
+    # provenance drift of the kind legacy issue 16 is about.
     NOT_FROM_CUSTOM = {"CLIN_SIG", "PHENO", "PUBMED", "SOMATIC"}
     groups["clinvar"] = [c for c in groups["clinvar"] if c not in NOT_FROM_CUSTOM]
 

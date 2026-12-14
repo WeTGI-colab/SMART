@@ -748,13 +748,13 @@ Two things worth knowing before you read an output:
   holds `UniProtKB:P01111#VAR_006847` — and pandas honours a comment character mid-line, which
   truncates the row there. On verification1's output that discards 895 of 1,035 columns on 16 of
   22 rows. Count the leading `#` lines and pass `skiprows`.
-  ([#4](https://github.com/WeTGI-colab/SMART/issues/4))
+  ([#4](docs/legacy_issues.md#4))
 - ~~**`tests/verification1/` has two copies of its fixture and they differ**, and three of its
   records carry a REF allele that does not match GRCh38.~~ **Fixed.** Both copies now hold the
   same records (45 as of 2.1.1) and the three alleles are corrected, each verified against the
   GRCh38 FASTA and
   against OncoKB. Figures published from the old fixture do not carry over.
-  ([#19](https://github.com/WeTGI-colab/SMART/issues/19))
+  ([#19](docs/legacy_issues.md#19))
 
 ---
 

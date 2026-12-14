@@ -32,7 +32,7 @@ Three categories, and the third is the point:
                 Also unresolved: REVEL, run with `no_match=1` so a score is returned even when
                 the transcript differs, and the output records no transcript to check against;
                 and SpliceAI in `--spliceai lookup` mode, whose tables carry no transcript at
-                all (GENCODE v24 canonical, issue #2).
+                all (GENCODE v24 canonical, legacy issue 2).
 
 The per-transcript columns are found by structure rather than by a list: a column whose element
 count equals `Ensembl_transcriptid`'s, on every row that has such a list, is parallel to it.
@@ -284,7 +284,7 @@ def report(header, rows, out=sys.stdout, limit=12, transcripts=()):
                   f"parallel to {TX_LIST_COL}; the plugin is run without "
                   f"transcript_match=1, so the cell keeps every transcript's value and marks "
                   f"none as the reported one. Pass --dbnsfp-transcript-match 1 to resolve "
-                  f"them (issue #29).", file=out)
+                  f"them (legacy issue 29).", file=out)
 
     remnants = unresolved_remnants(header, rows, idx) if TX_LIST_COL in idx else {}
     if remnants:
@@ -295,7 +295,7 @@ def report(header, rows, out=sys.stdout, limit=12, transcripts=()):
         if any(c.startswith("MutationTaster") for c in remnants):
             print(f"    dbNSFP keys MutationTaster on a different transcript set, so "
                   f"transcript_match=1 has no effect on those fields -- the plugin documents "
-                  f"this. See issue #29.", file=out)
+                  f"this. See legacy issue 29.", file=out)
         others = sorted(c for c in remnants if not c.startswith("MutationTaster"))
         if others:
             print(f"    No documented reason for: {', '.join(others)} -- worth checking "

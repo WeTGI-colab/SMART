@@ -12,7 +12,7 @@ nothing in the output says so.
 
 This was found in SMART's own test data. `tests/verification1/verification1.vcf` contained
 three records whose REF did not match GRCh38 — all three now corrected
-([#19](https://github.com/WeTGI-colab/SMART/issues/19)), and kept here because they are the
+([#19](legacy_issues.md#19)), and kept here because they are the
 clearest illustration of what goes undetected without this check:
 
 | ID | Position | VCF REF | Genome | What SMART reported |
@@ -92,7 +92,7 @@ an off-by-one multi-base REF and a wrong assembly, gzipped input, counting beyon
 limit, and the exit status for each mode.
 
 Two tests guard the correction rather than the defect, in both directions, so a regenerated
-fixture cannot quietly reintroduce [#19](https://github.com/WeTGI-colab/SMART/issues/19):
+fixture cannot quietly reintroduce [#19](legacy_issues.md#19):
 
 - `test_the_fixture_carries_the_corrected_alleles` asserts that `verification1.vcf` holds
   `chr9:77794572 T>A`, `chr14:95094139 C>T` and `chr7:55174772 GGAATTAAGAGAAGCA>G` — the three

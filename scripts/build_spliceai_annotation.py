@@ -8,7 +8,7 @@ SpliceAI's published precomputed tables carry no transcript: one score per gene,
 GENCODE v24 canonical (December 2015), within a +/-50 bp window. For 16 of our 519 panel
 transcripts that is a different transcript from the one we report -- MET, HRAS, AKT1, FGFR1,
 CDKN2A, CUX1, TP63, MITF, MUTYH and TCF3 among them -- and nothing in the output says which case
-applies. See issue #2.
+applies. See legacy issue 2.
 
 Running SpliceAI ourselves fixes that, because the model takes a gene annotation as input: give
 it the transcripts we report and the scores describe those transcripts. This script builds that

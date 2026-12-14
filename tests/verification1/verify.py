@@ -246,7 +246,7 @@ ONCOKB_COVERAGE_HINTS = {
         "BRAF V600E returns levels 1,2,3A,4 pan-cancer and 1,2,3B for Colorectal; ERBB2 "
         "V777L returns 1,2,3A,4 pan-cancer and 3B for Colorectal. 66 variants probed "
         "pan-cancer across genes where 3B evidence exists, 3B found in none of them. Same "
-        "root cause as the two *Summary fields above. See issue #26."
+        "root cause as the two *Summary fields above. See legacy issue 26."
     ),
     "ONCOKB_VUS": (
         "True only for variants OncoKB has curated as a variant of unknown significance, "
@@ -982,7 +982,7 @@ def run_civic(df: pd.DataFrame) -> list:
                 # structural record can ever match, however current the snapshot is.
                 # EGFR E746_A750del is present at the right position, as
                 # `GGAATTAAGAGAAGC > <inframe_deletion>`, and still cannot be matched.
-                # See issue #24.
+                # See legacy issue 24.
                 "Note":        ("CIViC record likely carries a symbolic ALT, which VEP's "
                                 "exact matching cannot match; or the snapshot is older "
                                 "than the API"),
@@ -1307,7 +1307,7 @@ def main():
     elif total_gap > 0 or total_error > 0:
         parts = []
         if total_gap:
-            parts.append(f"{total_gap} COVERAGE GAP(S) — see issue #24")
+            parts.append(f"{total_gap} COVERAGE GAP(S) — see legacy issue 24")
         if total_error:
             parts.append(f"{total_error} UNANSWERED API QUER"
                          f"{'Y' if total_error == 1 else 'IES'} — not checked, re-run to confirm")

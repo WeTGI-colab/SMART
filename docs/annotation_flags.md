@@ -5,8 +5,8 @@ that a variant worth reporting is not removed by a filter applied before anyone 
 that makes it worth reporting.
 
 Requested in, and specified by, two issues that turned out to describe the same problem:
-[#14](https://github.com/WeTGI-colab/SMART/issues/14) (synonymous and intronic variants with strong
-SpliceAI evidence) and [#15](https://github.com/WeTGI-colab/SMART/issues/15) (the two TERT promoter
+[#14](legacy_issues.md#14) (synonymous and intronic variants with strong
+SpliceAI evidence) and [#15](legacy_issues.md#15) (the two TERT promoter
 hotspot positions). They are solved with one mechanism rather than two special cases, so a further
 reason to keep a row needs no further column.
 
@@ -43,8 +43,8 @@ Flags currently emitted:
 
 | Flag | Meaning |
 |---|---|
-| `splice_predicted(<score>)` | a `LOW` or `MODIFIER` variant whose `SPLICEAI_MAX_DS` reaches 0.2 ([#14](https://github.com/WeTGI-colab/SMART/issues/14)) |
-| `svig_canonical` | a position on the SVIG-UK canonical variants list; today the two TERT promoter hotspots ([#15](https://github.com/WeTGI-colab/SMART/issues/15)) |
+| `splice_predicted(<score>)` | a `LOW` or `MODIFIER` variant whose `SPLICEAI_MAX_DS` reaches 0.2 ([#14](legacy_issues.md#14)) |
+| `svig_canonical` | a position on the SVIG-UK canonical variants list; today the two TERT promoter hotspots ([#15](legacy_issues.md#15)) |
 
 ## How to use them
 
@@ -71,8 +71,8 @@ score is in the sheet for every row regardless of impact.
 ## Why the threshold is 0.2
 
 (The threshold, the scope and the flag name were settled on the issues — see the discussion on
-[#14](https://github.com/WeTGI-colab/SMART/issues/14#issuecomment-6059166063) and
-[#15](https://github.com/WeTGI-colab/SMART/issues/15#issuecomment-6059416021).)
+[#14](legacy_issues.md#14) and
+[#15](legacy_issues.md#15).)
 
 0.2 is the delta at which the classifier starts awarding O6. Rescuing from 0.5 — the value SMART's
 `SpliceAI_cutoff` passes — would mean that everything between 0.2 and 0.5 is filtered out before the
@@ -89,7 +89,7 @@ of the sheet without keeping a single extra row. Their scores are still in `SPLI
 
 Relabelling a rescued row as `Splice_Region` or `SpliceAI_Rescued` would be the shorter change, and
 it is the wrong one (the point is argued on
-[#14](https://github.com/WeTGI-colab/SMART/issues/14), where it is also reported from experience
+[#14](legacy_issues.md#14), where it is also reported from experience
 that relabelling lost the original classification and needed a custom vocabulary list):
 
 - it would no longer be true — the variant is still synonymous;
@@ -152,7 +152,7 @@ looser rule would produce false positives:
 
 The sample used to contain no flaggable row at all, which is why earlier versions of this page said
 so. Its only `Silent`/`LOW` row then was a GNAQ variant that was synonymous only because the
-fixture's allele was strand-flipped; correcting that ([#19](https://github.com/WeTGI-colab/SMART/issues/19))
+fixture's allele was strand-flipped; correcting that ([#19](legacy_issues.md#19))
 turned it into the intended `p.Q209L` missense, and the cohort has since gained the MET, TP53 and
 TERT records above. **There is no `Silent` row in the MAF today.** The unit tests still construct
 eligible rows synthetically, for the boundaries that a 45-variant cohort of coding hotspots does not

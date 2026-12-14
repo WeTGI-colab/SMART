@@ -115,7 +115,7 @@ script's answer still agree.
 | CADD | **No** — by design | a genome-wide deleteriousness model scoring a genomic substitution, with no transcript input |
 | gnomAD | **No** — cannot be | an allele frequency in a population; a property of the allele |
 | GENIE | **No** — cannot be | counts of patients carrying a genomic change |
-| SpliceAI, `lookup` mode | **No** | Illumina's precomputed tables carry no transcript at all: one score per gene, computed on GENCODE v24 canonical of December 2015. This is why `compute` is the default ([#2](https://github.com/WeTGI-colab/SMART/issues/2)) |
+| SpliceAI, `lookup` mode | **No** | Illumina's precomputed tables carry no transcript at all: one score per gene, computed on GENCODE v24 canonical of December 2015. This is why `compute` is the default ([#2](legacy_issues.md#2)) |
 | REVEL | **Not guaranteed** | see below |
 | MutationTaster | **Not guaranteed** | see below |
 | OncoKB, genomic-change fallback | **No** | see below |
@@ -168,7 +168,7 @@ whichever transcript names it; answering "Unknown" because your run called it `p
 be a false negative on a licensed first-line therapy. The column is therefore not
 transcript-specific **and should not be** — but the output says when the fallback was used, so
 a reader can see that the verdict came from the genomic change rather than from the transcript
-being reported. See [#25](https://github.com/WeTGI-colab/SMART/issues/25).
+being reported. See [#25](legacy_issues.md#25).
 
 ## What is checked, on every run
 

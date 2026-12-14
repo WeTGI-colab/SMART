@@ -18,7 +18,7 @@ annotation logic, VEP field extraction, and post-processing transformations.
 | `verification1_transcripts.txt` | 15 preferred NM transcript IDs |
 | `Config.yaml` | Pipeline config (tiers, column metadata) |
 
-> ### Fixture defects, both now fixed — [issue #19](https://github.com/WeTGI-colab/SMART/issues/19)
+> ### Fixture defects, both now fixed — [legacy issue 19](../../docs/legacy_issues.md#19)
 >
 > Kept here because the figures in older documentation and in the paper drafts came from the
 > defective fixture, so anyone comparing against them needs to know what changed.
@@ -54,7 +54,7 @@ annotation logic, VEP field extraction, and post-processing transformations.
 29 records: 24 SNVs, 1 indel, 4 CNAs.
 The "Reported change" column is what the pipeline actually annotated, read back from
 `output/FINAL_Table/verification1.oncoKB.maf`, not what the variant ID claims — that
-distinction is what issue #19 was about.
+distinction is what legacy issue 19 was about.
 
 | Gene | Variant ID | Reported change | Type | Why it is here |
 |---|---|---|---|---|
@@ -98,7 +98,7 @@ OncoKB resolves to **D820V**, a different variant; the same happened for IDH2 (R
 
 `LEVEL_3B`, `ONCOKB_diagnosticSummary` and `ONCOKB_prognosticSummary` remain uncovered and no
 variant can cover them: all three require a tumour-type query, and the pipeline queries
-pan-cancer ([#26](https://github.com/WeTGI-colab/SMART/issues/26)).
+pan-cancer ([#26](../../docs/legacy_issues.md#26)).
 
 ## Why each variant is here
 
@@ -122,15 +122,15 @@ consequence terms to find classes it had never contained.
 | `ERBB2_ins` `chr17:39724730 C>CATACGTGATGGC` | `In_Frame_Ins` | The cohort had an in-frame deletion and no insertion. A 12 bp exon-20 duplication, `Y772_A775dup`, Oncogenic, LEVEL_1 across 17 treatments |
 | `TP53_T125T` `chr17:7675994 C>T` | `Silent` / `Splice_Region` | Synonymous was absent. It is also the case the `ANNOTATION_FLAGS` work exists for: synonymous at the protein level, and OncoKB classifies it as `X125_splice`, Likely Oncogenic — so a consequence-based filter would drop a variant that is not silent in effect |
 | `BTK_C481S` `chrX:101356177 A>T` | the first record on a **sex chromosome** | The cohort was entirely autosomal, so contig handling on X — which differs per source, `chrX` against `X` — was never exercised. Clinically it is the ibrutinib-resistance variant: OncoKB returns `Resistance` with LEVEL_R1, and `Resistance` is an `ONCOGENIC` value nothing else here produces |
-| `TERT_C228A` `chr5:1295113 G>T` | a **second ALT at a position the cohort already held** | Added from [#32](https://github.com/WeTGI-colab/SMART/issues/32), where a collaborator measured 297 rows reaching OncoKB with a blank `HGVSp_Short` and coming back `ONCOGENIC=Unknown`. The cause was `End_Position`: MafAnnotator resolves the query type per row and falls back to `Genomic_Change` when there is no protein change, but that fallback checks only that the genomic *headers* exist, so a blank end produced a query OncoKB could not answer. This record also exercises something nothing else here does — two different ALTs at one position, which is where a merge keyed on coordinates alone loses a row. OncoKB returns `Likely Oncogenic`, `variantExist=true`, alteration `Promoter`, the same as C228T |
+| `TERT_C228A` `chr5:1295113 G>T` | a **second ALT at a position the cohort already held** | Added from [#32](../../docs/legacy_issues.md#32), where a collaborator measured 297 rows reaching OncoKB with a blank `HGVSp_Short` and coming back `ONCOGENIC=Unknown`. The cause was `End_Position`: MafAnnotator resolves the query type per row and falls back to `Genomic_Change` when there is no protein change, but that fallback checks only that the genomic *headers* exist, so a blank end produced a query OncoKB could not answer. This record also exercises something nothing else here does — two different ALTs at one position, which is where a merge keyed on coordinates alone loses a row. OncoKB returns `Likely Oncogenic`, `variantExist=true`, alteration `Promoter`, the same as C228T |
 | `BRAF_MNV` `chr7:140753335 CA>GT` | a **multi-nucleotide variant** | `entrypoint.sh` warns that the released SpliceAI model silently returns nothing for an MNV, and that warning path had never run in a test. Constructed at BRAF codon 600 — a position a laboratory does look at — rather than at an arbitrary locus. Its purpose is the code path, not a clinical claim |
 
 ### Added earlier, for the same reasons
 
 | variant | why |
 |---|---|
-| `TERT_C228T`, `TERT_C250T` | the promoter hotspots, and the cohort's first `5'Flank` records. They also closed `DISTANCE` and `CancerHotspots_HOTSPOTNC*`, which no variant had ever populated ([#15](https://github.com/WeTGI-colab/SMART/issues/15)) |
-| `MET_ex14_skip`, `TP53` `c.376-1G>A` and `c.782+1G>A` | the first intronic and splice records. The cohort was coding hotspots, which is not where splice prediction matters, and these are the only records that exercise SpliceAI, `ANNOTATION_FLAGS` and O6 ([#14](https://github.com/WeTGI-colab/SMART/issues/14)) |
+| `TERT_C228T`, `TERT_C250T` | the promoter hotspots, and the cohort's first `5'Flank` records. They also closed `DISTANCE` and `CancerHotspots_HOTSPOTNC*`, which no variant had ever populated ([#15](../../docs/legacy_issues.md#15)) |
+| `MET_ex14_skip`, `TP53` `c.376-1G>A` and `c.782+1G>A` | the first intronic and splice records. The cohort was coding hotspots, which is not where splice prediction matters, and these are the only records that exercise SpliceAI, `ANNOTATION_FLAGS` and O6 ([#14](../../docs/legacy_issues.md#14)) |
 | `ABL1_T315I`, `MLH1_V384D`, `STK11_F354L`, `CDH1_R63*` | the `ONCOGENIC` vocabulary: `Resistance`, `Inconclusive`, `Likely Neutral`, and the only variant found with `vus=True`. Before these, only `Oncogenic` and `Likely Oncogenic` were ever exercised |
 | `KRAS_Q61H`, `NRAS_G12D`, `KIT_D816V`, `PDGFRA_D842V`, `IDH2_R140Q`, `TP53_Y220C` | breadth of OncoKB evidence: treatment levels 1 through 4, R1, R2, and diagnostic and prognostic implications |
 
@@ -151,7 +151,7 @@ IDH2 (`R149Q`) and KRAS (`S65I`).
 And the VEP HGVS endpoint returns `allele_string` **on the transcript strand**, so for every
 minus-strand gene it gives the reverse complement of the genomic alleles. It did this for
 TP53 `T125T`, for `BTK_C481S`, and for all three TP53 splice records — five times in this
-work. That is the same defect as [#19](https://github.com/WeTGI-colab/SMART/issues/19), and
+work. That is the same defect as [#19](../../docs/legacy_issues.md#19), and
 the only thing that caught it each time was the FASTA. **Do not add a variant from a
 coordinate a service returned without checking the REF against the reference genome.**
 
@@ -1072,4 +1072,4 @@ anywhere in a line, and real annotation values contain `#` — ClinVar's `CLNVI`
 `UniProtKB:P01111#VAR_006847` — so the row is truncated there and every later column comes back
 empty. On the output MAF that discards 895 of 1,035 columns on any row carrying a `#`, which is
 16 of the 22 rows here. `verify.py` counts the leading metadata lines and passes `skiprows`
-instead; see [issue #4](https://github.com/WeTGI-colab/SMART/issues/4).
+instead; see [legacy issue 4](../../docs/legacy_issues.md#4).

@@ -82,7 +82,7 @@ import requests
 #     clinical report carries, and the DIFFER_FIELDS checks below still assert it;
 #   - it no longer shows transcript choice changing OncoKB's verdict, because 2.0 is robust
 #     to it. Any manuscript text resting on the old behaviour needs rewriting -- see
-#     `section_312.docx` in this directory and issue #25.
+#     `section_312.docx` in this directory and legacy issue 25.
 
 EXPECTED = {
     "EGFR_L858R": {
@@ -217,7 +217,7 @@ ONCOKB_CNA_URL = f"{ONCOKB_BASE}/annotate/copyNumberAlterations"
 def load_maf(path: str) -> pd.DataFrame:
     # not comment="#": pandas honours a comment character mid-line, so any row holding a
     # '#' in a value -- ClinVar's CLNVI is `UniProtKB:P01111#VAR_006847` -- is truncated
-    # there and every later column reads as empty. Issue #4.
+    # there and every later column reads as empty. Legacy issue 4.
     skip = 0
     with open(path) as fh:
         for line in fh:

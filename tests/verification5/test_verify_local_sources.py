@@ -611,7 +611,7 @@ class TestRetryBackoff:
 
 
 class TestNonAsciiIsNoLongerFolded:
-    """While issue 27 was open, the comparison folded both sides to ASCII, because the
+    """While legacy issue 27 was open, the comparison folded both sides to ASCII, because the
     annotator deleted those characters and a difference was unavoidable. The image now
     removes that line, so folding would compare two mutilated values and find them equal --
     the same shape of mistake as ONCOKB_VUS, where verifier and pipeline shared a typo and

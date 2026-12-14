@@ -540,7 +540,7 @@ def final_requiretments(df, output_csv, meta_lines=(), vcf_columns=None,
     # input this pipeline is built for -- DRAGEN somatic -- writes one record per ALT, so
     # this is normally zero; it is announced rather than assumed, because the failure is
     # silent and a blank allele fraction looks like a caller that reported none.
-    # See issue 33.
+    # See legacy issue 33.
     multiallelic = df["ALT"].astype(str).str.contains(",", na=False) if "ALT" in df.columns else None
     if multiallelic is not None and multiallelic.any():
         n = int(multiallelic.sum())
@@ -548,7 +548,7 @@ def final_requiretments(df, output_csv, meta_lines=(), vcf_columns=None,
             f"WARNING: {n} multi-allelic record(s) in this VCF. VAF, t_ref_count, "
             f"t_alt_count and t_depth will be empty for them, and the allele their "
             f"annotation describes is unspecified. Split the VCF first "
-            f"(bcftools norm -m-any) to annotate them. See issue 33.\n")
+            f"(bcftools norm -m-any) to annotate them. See legacy issue 33.\n")
         for _, r in df[multiallelic].head(10).iterrows():
             sys.stderr.write(f"         {r.get('CHROM')}:{r.get('POS')} "
                              f"{r.get('REF')}>{r.get('ALT')}\n")
@@ -565,7 +565,7 @@ def final_requiretments(df, output_csv, meta_lines=(), vcf_columns=None,
     # tests only that the genomic *headers* exist -- so with an empty End_Position it
     # builds the query from a blank end and OncoKB answers nothing, which is reported as
     # ONCOGENIC=Unknown. Every variant with no protein change (promoter, splice-site,
-    # regulatory) was affected. See issue 32.
+    # regulatory) was affected. See legacy issue 32.
     if "END" not in df.columns:
         df["END"] = df.apply(calculate_end, axis=1)
     else:
