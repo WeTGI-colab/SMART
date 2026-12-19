@@ -9,9 +9,42 @@
 
 ---
 
+## Intended use
+
+**SMART is for research use only. It is not a medical device, it is not IVDR or UKCA marked,
+and nothing it writes should direct patient care on its own.** Every classification it produces
+is a suggestion for a clinical scientist to confirm, and the Tier 4 output says so on every row.
+
+**Tier 4, the SVIG-UK oncogenicity classification, is under development and validation.** It is
+the newest part of SMART and the least settled: the annotation it is built on is verified column
+by column against the sources that produced it, but the classification itself has not been
+validated against an independent expert classification at the version shipped here. Treat a Tier 4
+verdict as a starting point for review, not as a result. The output says so on every row, in the
+provenance of every column the classifier writes, and at the head of the JSON.
+
+Within that limit it has been built to the standards clinical work would ask for, as far as a
+research tool can be. Every annotated column is traced back to the source that produced it and
+checked against what that source actually says, rather than against what the pipeline believed
+it had written. A run stops before annotating if the reference files fail their integrity check,
+and stops if the REF alleles in a VCF disagree with the reference genome, because neither
+failure produces an error on its own -- both produce output that looks right. Every run writes a
+provenance record naming the pipeline version, each tool version, each annotation source and the
+settings that steered it. What the tests cover, and what they deliberately do not, is set out in
+[tests/README.md](tests/README.md).
+
+None of that is accreditation, and it is worth being exact about why. Accreditation under
+ISO 15189 is granted to a **laboratory**, against its own quality management system and for a
+defined scope of testing -- never to a piece of software. A laboratory that wants to use SMART
+inside an accredited scope still has to verify it is fit for that laboratory's purpose, and has
+to validate or verify every change between versions, which UKAS assesses annually ([LAB 60
+Edition 1, Section 3.3.9](https://www.ukas.com/wp-content/uploads/2025/10/LAB-60-UKAS-policy-on-accreditation-of-medical-laboratories-performing-genomic-tests.pdf)).
+SMART is built to make that evidence straightforward to produce. It does not stand in for it.
+
+---
+
 ## Overview
 
-SMART automates the end-to-end processing of somatic VCF files. Starting from raw VCFs (hg19/GRCh37 or hg38), it performs PASS filtering, optional coordinate liftover to GRCh38, comprehensive functional annotation via Ensembl VEP, clinical annotation via OncoKB, and produces final analysis-ready tables with transcript-prioritised results in three audience-targeted output tiers.
+SMART automates the end-to-end processing of somatic VCF files. Starting from raw VCFs (hg19/GRCh37 or hg38), it performs PASS filtering, optional coordinate liftover to GRCh38, comprehensive functional annotation via Ensembl VEP, clinical annotation via OncoKB, and produces final analysis-ready tables with transcript-prioritised results in four audience-targeted output tiers.
 
 Everything runs inside a single Docker container.
 
@@ -28,7 +61,7 @@ SMART (Somatic Mutation Annotation and Reporting Tool) integrates sequential pro
 
 | Step | Tool | What happens |
 |------|------|-------------|
-| 1. PASS Filter _(optional)_ | bcftools / awk | Keep only PASS-filtered variants — disable with `--no-pass` |
+| 1. PASS Filter _(optional)_ | `awk` | Keep only PASS-filtered variants — disable with `--no-pass` |
 | 2. LiftOver _(optional)_ | GATK 4.6 | hg19 → hg38 coordinate conversion — disable with `--no-liftover` |
 | 3. VEP Annotation | Ensembl VEP 114 | Functional annotation with SpliceAI, REVEL, ClinVar, CIViC, CancerHotspots, LOEUF plugins (+ COSMIC, CADD, dbNSFP if provided) |
 | 4. OncoKB Annotation _(optional)_ | oncokb2.0.py | Per-variant clinical annotation via OncoKB REST API (mutations + CNAs). Skipped in VEP-only mode (`--vep-only`, or when no OncoKB token is given), which also stops steps 5–7 |
@@ -83,9 +116,10 @@ This logic applies to both SNV/indel and CNA variants, ensuring consistent gene 
 | dbNSFP plugin | dbNSFP 5.0a | 30 additional in silico predictors and conservation scores (optional — academic licence, user-built) |
 | bcftools / samtools / tabix | System | VCF manipulation |
 | Python 3.10 | + pandas, cyvcf2, requests | Pipeline scripts |
-| OncoKB Annotator | Latest | MafAnnotator for MAF output |
+| OncoKB Annotator | pinned commit `77521cd2` | MafAnnotator for MAF output |
 
-> **The container ships only _software_ — the annotation tools, VEP plugins, and pipeline scripts. It does _not_ contain the annotation databases.**
+> **The container ships only _software_ — the annotation tools and the pipeline scripts. It contains neither the annotation databases nor the VEP plugin modules.**
+> The plugin `.pm` files are read from `REF_DIR/Plugins` at runtime, so that directory has to be present in the reference tree you mount; a run without it stops with `ERROR: Required resource not found`.
 > The reference/annotation data (VEP cache, ClinVar, CIViC, COSMIC, SpliceAI, REVEL, CADD, dbNSFP, gnomAD constraints, Cancer Hotspots, liftover chain + genome) are large, separately-licensed datasets that you download once and provide at runtime via the mounted reference directory — see [Reference Files Setup](#reference-files-setup). This keeps the image small and lets each database be updated independently of the SMART code.
 
 ---
@@ -195,10 +229,14 @@ docker build -t smart:latest .
 
 ### 2. Add your data
 
+The VCFs must sit directly in the directory you pass as `--input-dir` — SMART looks
+one level deep and no further.
+
 ```bash
-mkdir -p data/OriginalVcf
-cp /path/to/your/*.vcf.gz data/OriginalVcf/
+mkdir -p data
+cp /path/to/your/*.vcf.gz data/
 cp /path/to/transcripts_list.txt data/
+cp Config.yaml data/
 ```
 
 ### 3. Run
@@ -207,7 +245,7 @@ cp /path/to/transcripts_list.txt data/
 export ONCOKB_TOKEN=your_token_here
 
 docker run --rm \
-  -v /path/to/your/input:/data \
+  -v "$(pwd)/data":/data \
   -v /path/to/your/output:/results \
   -v /path/to/your/refs:/refs:ro \
   monkiky/smart:latest \
@@ -260,8 +298,16 @@ Required:
   --ref-dir DIR                    Reference resources directory
   --output-dir DIR                 Where results are written. The run aborts without it,
                                    because results inside the container are lost on exit
+  --input-dir DIR                  Directory holding the input VCFs, directly in it and
+                                   not in a subdirectory -- the search is one level deep.
+                                   Defaults to ./OriginalVcf relative to the container's
+                                   working directory, which is rarely what you mounted
   <ONCOKB_TOKEN>                   OncoKB API token (not needed with --vep-only)
-  --transcripts-file FILE          Transcript whitelist (not needed with --vep-only)
+  --transcripts-file FILE          Transcript whitelist (not needed with --vep-only,
+                                   but see the note under that flag)
+  --config FILE                    YAML field configuration for post-analysis: which
+                                   fields appear, in which tier (not needed with
+                                   --vep-only)
 
 Options:
   --pass / --no-pass               Enable/disable PASS filtering (default: ON)
@@ -276,15 +322,39 @@ Options:
   --vep-only                       Stop after VEP annotation. Skips OncoKB,
                                    vcf2table, MafAnnotator, and post-analysis.
                                    VEP-annotated VCFs are written to AnnotatedVcf/.
-                                   --transcripts-file and --config are not required
-                                   in this mode.
-  --tumour-type TYPE               Tumour type for the Tier 4 classification: OncoTree
+                                   --config is not required in this mode, and neither
+                                   is --transcripts-file *unless* SpliceAI is left in
+                                   its default compute mode, which builds its
+                                   annotation from that file. So either pass the
+                                   transcript list or add --spliceai lookup. The same
+                                   applies to the VEP-only run you get by supplying no
+                                   token: SpliceAI runs inside the VEP step, before the
+                                   point where the rest of the pipeline is skipped.
+  --ref-check fail|warn            Stop, or only warn, when a VCF's REF alleles do not
+                                   match the reference genome (default: fail)
+  --spliceai compute|lookup        Compute SpliceAI against the reported transcripts
+                                   (default) or read Illumina's precomputed tables. The
+                                   tables carry no transcript and use a +/-50 bp window
+  --spliceai-mask 0|1              Raw (0) or masked (1) scores. Default 1, which is
+                                   what the model's developers recommend
+  --dbnsfp-transcript-match 0|1    Return dbNSFP predictors for the reported transcript
+                                   only (1, default) or for every transcript,
+                                   '&'-separated and unlabelled (0)
+  --tumour-column NAME             Name the tumour sample column of a tumour/normal
+                                   VCF. Only needed when a run refuses one as
+                                   ambiguous: SMART will not guess which column
+                                   describes the tumour
+  --normal-column NAME             Name the matched normal column, for VAF_NORMAL and
+                                   the n_* allele counts
+  --tumour-type TYPE               Tumour type for the Tier 4 classification (under
+                                   development and validation): OncoTree
                                    code (e.g. AML, MDS, LUAD) or myeloid | lymphoid |
                                    haem | solid | unknown (default: unknown). A
                                    per-variant TUMOUR_TYPE column takes precedence.
   --o4-on-target LEVEL             GENIE entries counted for O4: code | tissue |
                                    lineage | all (default: lineage)
-  --no-classification              Do not write the Tier 4 classification
+  --no-classification              Do not write the Tier 4 classification (which is
+                                   under development and validation)
   --help                           Show help
 ```
 
@@ -292,12 +362,14 @@ Options:
 
 ## Output
 
-All results are written to the mounted `/data` directory:
+Everything is written under the directory you passed as `--output-dir`:
 
-| File | Description |
+| Path | Description |
 |------|-------------|
+| `output/` | The tier files — this is where the results you came for are |
+| `logs/run_provenance.txt` | Tool and reference versions recorded at the start of the run |
 | `variant_counts.txt` | Per-sample variant counts at each pipeline stage |
-| `Output_Results/` | Final merged results from post-analysis |
+| `AnnotatedVcf/` | VEP-annotated VCFs (the end of the line in `--vep-only` mode) |
 
 ### Output tiers
 
@@ -308,7 +380,7 @@ The pipeline produces three annotation files and one classification file:
 | `Final_result_tier1.maf` | Downstream tools | All non-dropped fields in standard MAF format (1,167 columns in the reference run; the exact count varies with the number of OncoKB treatment, diagnostic, and prognostic entries returned for the variants in the run) |
 | `Final_result_tier2.tsv` | Bioinformaticians | Selected fields with two-row header (field names + metadata) |
 | `Final_result_tier3.tsv` | Clinical scientists | Clinically relevant fields with two-row header |
-| `Final_result_tier4.tsv` | Clinical scientists | SVIG-UK oncogenicity classification — kept separate from the annotation. Two-row header (field names; description, source and version of the classification system). One row per Tier 1 row: variant identifiers, tumour type and gene role used, final class and score, **one column per SVIG-UK code** (O1–O11, B1–B7) with the strength and points applied, the evidence behind every code, codes removed by combination rules, and the population, in silico and OncoKB values used. Every row carries `SVIG_UK_REVIEW_STATUS` (automated suggestion, to be confirmed by a clinical scientist) and `SVIG_UK_REVIEW_FLAGS`. A structured copy is written to `Final_result_tier4.json`. See [SVIG-UK oncogenicity classifier](#svig-uk-oncogenicity-classifier) |
+| `Final_result_tier4.tsv` | Clinical scientists | **Under development and validation.** SVIG-UK oncogenicity classification — kept separate from the annotation. Two-row header (field names; description, source and version of the classification system). One row per Tier 1 row: variant identifiers, tumour type and gene role used, final class and score, **one column per SVIG-UK code** (O1–O11, B1–B7) with the strength and points applied, the evidence behind every code, codes removed by combination rules, and the population, in silico and OncoKB values used. Every row carries `SVIG_UK_REVIEW_STATUS` (under development and validation; an automated suggestion, to be confirmed by a clinical scientist) and `SVIG_UK_REVIEW_FLAGS`. A structured copy is written to `Final_result_tier4.json`. See [SVIG-UK oncogenicity classifier](#svig-uk-oncogenicity-classifier) |
 
 When `--keep-tmp` is used, intermediate files are retained:
 
@@ -326,11 +398,16 @@ When `--keep-tmp` is used, intermediate files are retained:
 
 ## Example Output
 
-The example below is taken from the [verification1](tests/verification1/) test run — 22 curated variants from a single sample. The variant shown is **IDH1 R132H**, a well-characterised oncogenic hotspot with OncoKB Level 1 actionability in glioma and cholangiocarcinoma.
+The example below is taken from the [verification1](tests/verification1/) test run — 45 curated variants from a single sample. The variant shown is **IDH1 R132H**, a well-characterised oncogenic hotspot with OncoKB Level 1 actionability in glioma and cholangiocarcinoma.
 
 > **[Browse the full verification1 output interactively →](https://wetgi-colab.github.io/SMART/example-output.html)**
-> All three tier files (Tier 3: 78 cols · Tier 2: 700 cols · Tier 1: 1,167 cols) rendered as searchable,
-> sortable tables with colour-coded OncoKB levels and per-tier column visibility controls.
+> All four output files (Tier 3: 78 cols · Tier 2: 700 cols · Tier 1: 1,167 cols · Tier 4: 49 cols)
+> rendered as searchable, sortable tables with colour-coded OncoKB levels and per-tier column
+> visibility controls.
+>
+> The page is generated from a real run by [`docs/gen_example_output.py`](docs/gen_example_output.py),
+> which reads every count, version and gene name out of the output files rather than carrying them
+> in its source. Regenerate it after any change that moves those numbers.
 
 ---
 
@@ -385,7 +462,7 @@ Intended for bioinformatics QC, cohort-level analysis, and integration with down
 
 Standard MAF format carrying all non-dropped fields. Includes every `ONCOKB_TX_0` … `ONCOKB_TX_35` treatment expansion column (`ONCOKB_TX_0`–`ONCOKB_TX_35` in the reference run), every diagnostic and prognostic implication entry, plus all raw VCF FORMAT fields.
 
-> **Note on the column count.** The OncoKB treatment, diagnostic, and prognostic implications are expanded into indexed columns (`ONCOKB_TX_*`, `ONCOKB_DIAG_*`, `ONCOKB_PROG_*`). To avoid emitting a large block of permanently empty columns, this expansion is **pruned dynamically**: only the index positions populated for at least one variant in the run are kept. The reference run reaches **1,167 columns**, with TX indices 0–35 and DIAG 0–3. Consequently the exact number varies with the breadth of OncoKB evidence returned for that specific set of variants — and if *none* of the variants in a given analysis populate any of the dynamic OncoKB expansion columns, the count can fall to roughly **800**. A lower count is therefore expected behaviour for small or low-evidence variant sets, not a pipeline error. The same dynamic pruning applies to Tier 2.
+> **Note on the column count.** The OncoKB treatment, diagnostic, and prognostic implications are expanded into indexed columns (`ONCOKB_TX_*`, `ONCOKB_DIAG_*`, `ONCOKB_PROG_*`). To avoid emitting a large block of permanently empty columns, this expansion is **pruned dynamically**: only the index positions populated for at least one variant in the run are kept. The reference run reaches **1,167 columns**, with TX indices 0–35 and DIAG 0–3. Consequently the exact number varies with the breadth of OncoKB evidence returned for that specific set of variants — and if *none* of the variants in a given analysis populate any of the dynamic OncoKB expansion columns it falls further still: the narrowest run in the verification suite reaches **354 columns**, which is verification2's Strelka file, where only one variant survives the PASS filter. Across the suite's twelve pipeline runs the Tier 1 width ranges from 354 to 1,167. A lower count is therefore expected behaviour for small or low-evidence variant sets, not a pipeline error. The same dynamic pruning applies to Tier 2.
 
 Designed for direct input to downstream tools such as cBioPortal, oncoPrint generators, and custom R/Python analysis scripts.
 
@@ -522,7 +599,13 @@ scale before comparison:
 
 For the binary metrics, **positive = (Likely) Oncogenic** on both sides.
 
-### SVIG-UK oncogenicity classifier
+### SVIG-UK oncogenicity classifier &nbsp;—&nbsp; under development and validation
+
+> **This classifier is under development and validation.** Its verdicts are automated
+> suggestions for a clinical scientist to review and confirm, and they have not been validated
+> against an independent expert classification at this version. The sections below describe what
+> it does and, code by code, where it is a faithful implementation of the guideline and where it
+> is a proxy — read the "Fidelity" column before relying on a code.
 
 `scripts/svig_uk_classifier.py` classifies each variant in a SMART MAF following the
 **ACGS / SVIG-UK 2025** guidelines, version 1.1 (26/05/2026) ([v1.0 main guideline](docs/guidelines/svig-uk_guidelines_v10.pdf),
@@ -667,7 +750,7 @@ SMART supports two modes for OncoKB tumour type context:
 
 **`--tumor_mode generic`** (default in Docker entrypoint): Omits `tumorType` from API queries for pan-cancer annotation, which returns broader evidence including FDA levels and treatment levels across all tumour types.
 
-Supported filename-inferred types: brain, breast, cholangiocarcinoma, colon, endometrial, HNSC, SNUC, lung, melanoma, ovarian, pancreatic, prostate, renal, sarcoma, thyroid.
+Supported filename-inferred types: brain, breast, cholangiocarcinoma, colon, endometrial, lung, melanoma, ovarian, pancreatic, prostate, renal, sarcoma, thyroid-carcinoma, other, plus the two head-and-neck entries, which are matched on their full names: `head-and-neck-squamous-cell-carcinoma-hnsc` and `head-and-neck-snuc`. The short codes `HNSC` and `SNUC` do **not** match — the lookup is on the whole hyphen-joined name, so `sample_HNSC.vcf.gz` falls through to `UNKNOWN`. Pass `--tumour-type` instead if you want a code.
 
 ---
 
@@ -691,7 +774,7 @@ docker run --rm --entrypoint cat monkiky/smart:latest /opt/smart/VERSION
 | VCF format | 4.2 |
 | GATK LiftoverVcf | 4.6.0.0 |
 | Ensembl VEP | 114.0 |
-| OncoKB | 5.4 |
+| OncoKB API | v1.7.0 |
 | SpliceAI | 1.3 |
 | REVEL | 1.3 |
 | CIViC | nightly |
@@ -720,14 +803,21 @@ The tests are arranged around three questions: does the logic do what the guidel
 the pipeline still run end to end, and does each annotated value match what its source actually
 says. The third is the one that finds the quiet failures.
 
+Every count below, and every count in those documents, was measured against one set of versions
+(SMART 2.1.2, VEP 114.0, OncoKB data v7.8). The annotation sources are updated on their own
+schedules -- OncoKB most weeks, ClinVar weekly, CIViC nightly -- so a version change is expected
+to move these numbers, and the suite is written to make that visible rather than silent. Read
+[the note on versions](tests/README.md#every-number-here-is-tied-to-a-set-of-versions) before
+treating a difference as a regression.
+
 | | Where | Needs | What it answers |
 |---|---|---|---|
-| Unit tests | `tests/verification5/` | python3 + pytest | the logic — **1,183 tests** in about twenty seconds |
+| Unit tests | `tests/verification5/` | python3 + pytest | the logic — **1,334 tests** in about fifteen seconds |
 | Caller compatibility | `tests/verification2/` | Docker, refs | four callers' VCF conventions (manual) |
 | Transcript choice | `tests/verification3/` | Docker, refs, token | the whitelist changes the annotation and the OncoKB call |
 | Parallel jobs | `tests/verification4/` | Docker, refs, token | `--jobs N` matches a sequential run |
 | API verification | `tests/verification1/` | Docker, refs, token | **47 columns** against the sources' own APIs |
-| Source verification | `tests/verify_local_sources.py` | refs | a further **146 columns**, against the files on disk |
+| Source verification | `tests/verify_local_sources.py` | refs | a further **148 columns**, against the files on disk |
 
 ```bash
 export ONCOKB_TOKEN=your_token_here
@@ -746,8 +836,8 @@ Two things worth knowing before you read an output:
 
 - **Never read a MAF with `comment="#"`.** Annotation values contain `#` — ClinVar's `CLNVI`
   holds `UniProtKB:P01111#VAR_006847` — and pandas honours a comment character mid-line, which
-  truncates the row there. On verification1's output that discards 895 of 1,035 columns on 16 of
-  22 rows. Count the leading `#` lines and pass `skiprows`.
+  truncates the row there. On verification1's output that discards up to 641 of the 1,167
+  columns, on 30 of the 45 rows. Count the leading `#` lines and pass `skiprows`.
   ([#4](docs/legacy_issues.md#4))
 - ~~**`tests/verification1/` has two copies of its fixture and they differ**, and three of its
   records carry a REF allele that does not match GRCh38.~~ **Fixed.** Both copies now hold the

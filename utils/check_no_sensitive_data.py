@@ -208,6 +208,21 @@ PERSON_ID_COLUMN_RE = re.compile(
     r"nhs|patient|mrn|hospital_?(number|no|id)|record_?(number|no)|subject|participant|"
     r"chi_?number|demographic", re.IGNORECASE)
 
+#: A sequencing run folder, as Illumina names them: the date, the instrument, the run
+#: number and the flowcell, joined by underscores -- 251104_M00999_0042_000000000-AB1CD,
+#: which is an invented example and not a run anyone has.
+#: One of these in a VCF header names the run the file came from, which is enough to find
+#: the specimen in the LIMS.
+#: The leading guard is a lookbehind, not \b: these names arrive joined to the rest of a
+#: filename by an underscore, and an underscore is a word character, so \b never fires
+#: there.
+RUN_FOLDER_RE = re.compile(
+    r"(?<![A-Za-z0-9])\d{6}_[A-Z]+\d{3,}_\d{3,}_[A-Z0-9]{5,}(?:-[A-Z0-9]+)?\b")
+
+#: A specimen number as this laboratory issues them: a W, the year, a serial, and
+#: sometimes the test number after a dash.
+SPECIMEN_RE = re.compile(r"(?<![A-Za-z0-9])W\d{7}(?:-\d{2,3})?(?![0-9])")
+
 #: Filename and directory shapes the pipeline writes, or that a curation export tends to
 #: carry. This is the backstop: the cheapest rule and the easiest to evade, so nothing
 #: depends on it.
@@ -403,6 +418,39 @@ def rule_cohort_sized_vcf(path, text):
                 path, "real-sample-barcode",
                 f"VCF sample column {redact(sample)!r} is not one of this repository's "
                 f"placeholders"))
+    return findings
+
+
+def rule_provenance_in_vcf_header(path, text):
+    """Report a sequencing run or a specimen number written into a VCF's ## header.
+
+    The sample column is the obvious place for an identifier and `rule_cohort_sized_vcf`
+    already reads it. The header is the place nobody looks: a caller writes its own
+    command line there, and that command line names the input BAM, and the BAM is named
+    after the run and the specimen. That is how an identifier reached this repository's
+    public history once, with the sample column anonymised and the header untouched.
+
+    Only the two shapes that identify a sample are reported. Absolute paths are left
+    alone on purpose -- the SEQC2 VCFs committed here carry the consortium's own paths,
+    which are public, and no rule separates those from a local mount without an
+    exception list.
+    """
+    if "##fileformat=VCF" not in text[:4096]:
+        return []
+    findings = []
+    for line in text.splitlines():
+        if not line.startswith("##"):
+            break
+        for match in RUN_FOLDER_RE.findall(line):
+            if any(ch in "123456789" for ch in match):
+                findings.append(Finding(
+                    path, "run-id-in-vcf-header",
+                    f"the VCF header names a sequencing run, {redact(match)!r}"))
+        for match in SPECIMEN_RE.findall(line):
+            if any(ch in "123456789" for ch in match):
+                findings.append(Finding(
+                    path, "specimen-id-in-vcf-header",
+                    f"the VCF header names a specimen, {redact(match)!r}"))
     return findings
 
 
@@ -614,11 +662,38 @@ def is_allowed(rel_path):
     return rel_path in ALLOWED_PATHS or rel_path.startswith(ALLOWED_PREFIXES)
 
 
+def check_allowlisted_vcf(rel_path, data):
+    """The one content rule that runs even where the file's directory is allowlisted.
+
+    `ALLOWED_PREFIXES` is there because tests/, docs/ and reference_lists/ are full of
+    files that look like real data and are not: 45-record fixture VCFs with real FORMAT
+    fields, the curated SVIG-UK tables, the guideline PDFs. Skipping those directories
+    whole was the cheap way to say so, and it left a hole. A fixture VCF under tests/ was
+    never read at all, so nothing ever looked at its header, and a sequencing run and a
+    specimen number sat in this repository's public history from the first commit.
+
+    Only `rule_provenance_in_vcf_header` runs here, because it is the one whose findings
+    are never legitimate anywhere: no fixture has a reason to name the run it came from.
+    The cohort-size and sample-name rules stay behind the allowlist on purpose. The three
+    SEQC2 VCFs under tests/ carry 8,922, 1,751 and 232 records under the consortium's own
+    sample names, all of it public, and turning those rules on here would report all three
+    on every run.
+    """
+    if data is None or len(data) > MAX_BYTES:
+        return []
+    if logical_extension(rel_path) != ".vcf":
+        return []
+    text = as_text(decompress(rel_path, data))
+    if not text:
+        return []
+    return rule_provenance_in_vcf_header(rel_path, text)
+
+
 def check_file(rel_path, data):
     """Every finding for one file. `data` is its bytes, or None if they could not be read."""
     findings = []
     if is_allowed(rel_path):
-        return findings
+        return dedupe(check_allowlisted_vcf(rel_path, data))
 
     for rule in (rule_report_binary, rule_known_bad_path):
         found = rule(rel_path)
@@ -637,6 +712,7 @@ def check_file(rel_path, data):
 
     if extension == ".vcf":
         findings.extend(rule_cohort_sized_vcf(rel_path, text))
+        findings.extend(rule_provenance_in_vcf_header(rel_path, text))
         found = rule_nhs_number_in_text(rel_path, text)
         if found:
             findings.append(found)

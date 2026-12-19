@@ -349,9 +349,18 @@ class TestEveryUtilsScriptIsDocumented:
             assert name in readme
             assert os.path.exists(os.path.join(ROOT, "utils", name))
 
+    # Flags belonging to the tools these documents show you invoking, rather than to
+    # anything in this repository. Kept as an explicit list so that adding one is a visible
+    # decision: the point of the test below is to catch a flag the docs invented for one of
+    # our own scripts, and without this it also catches every `git clone --depth` in an
+    # example and tempts whoever hits it to delete the test.
+    EXTERNAL_FLAGS = {
+        "--orphan",     # git checkout --orphan, in the traffic-data seeding recipe
+    }
+
     def test_the_options_the_doc_shows_are_real_options(self):
         """Every `--flag` in the two reference documents must be accepted by something in
-        the repository -- a util, a pipeline script or the entrypoint."""
+        the repository -- a util, a pipeline script, the entrypoint or a workflow."""
         accepted = ""
         for directory in ("utils", "scripts"):
             path = os.path.join(ROOT, directory)
@@ -359,9 +368,14 @@ class TestEveryUtilsScriptIsDocumented:
                 if name.endswith((".py", ".sh")):
                     accepted += read(os.path.join(directory, name))
         accepted += read("entrypoint.sh")
+        workflows = os.path.join(ROOT, ".github", "workflows")
+        if os.path.isdir(workflows):
+            for name in sorted(os.listdir(workflows)):
+                if name.endswith((".yml", ".yaml")):
+                    accepted += read(os.path.join(".github", "workflows", name))
         for rel in (UTILS_README, REFERENCE_LISTS_README):
             flags = set(re.findall(r"(?<![\w-])--[a-z][a-z0-9-]+", read(rel)))
-            missing = sorted(f for f in flags if f not in accepted)
+            missing = sorted(f for f in flags - self.EXTERNAL_FLAGS if f not in accepted)
             assert not missing, f"{rel} documents {missing}, which nothing accepts"
 
     def test_the_reference_manifest_is_documented(self):

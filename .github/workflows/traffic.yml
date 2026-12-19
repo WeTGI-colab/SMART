@@ -1,0 +1,96 @@
+# Keep the clone and view statistics past the 14 days GitHub keeps them for.
+#
+# utils/collect_github_traffic.py already does the collecting, and a launchd agent on one
+# laptop already runs it weekly (utils/launchd/). This is the same script in the cloud, and
+# it exists because that arrangement has two single points of failure:
+#
+#   - It needs that laptop awake on a Monday. A fortnight of holidays and days fall off the
+#     end of GitHub's window with nobody there to notice. Weekly leaves 7 days of slack
+#     against a 14-day window; daily leaves 13.
+#   - The history lives in ~/Library/Application Support/smart-traffic/metrics, which the
+#     repository's metrics/ is a symlink to. It is deliberately outside git -- and so it has
+#     no backup at all. One disk and three months of collecting are gone.
+#
+# Running here fixes both: nothing depends on a machine being on, and every snapshot is a
+# commit. The laptop agent can stay; both merge by date, so whichever runs first wins and
+# neither loses anything.
+#
+# Why its own branch: this changes every day, and a daily commit on main would bury the
+# repository's real history under a year of "traffic snapshot". The branch holds nothing but
+# metrics/ and is created on the first run.
+#
+# SEEDING: starting cold, this can only see 14 days back. The 91 days already collected are
+# on the laptop. Push them to the data branch once, first -- see utils/README.md.
+name: traffic
+
+on:
+  schedule:
+    # 03:17 UTC daily. An odd minute on purpose: everything scheduled on the hour competes
+    # for runners and gets delayed, and GitHub drops scheduled runs under load.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: traffic
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    env:
+      DATA_BRANCH: traffic-data
+    steps:
+      - name: Check out this branch, for the collector script
+        uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - name: Check out the data branch, starting it if this is the first run
+        run: |
+          set -euo pipefail
+          REMOTE="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          if git clone --quiet --depth 1 --branch "$DATA_BRANCH" "$REMOTE" data 2>/dev/null; then
+            echo "Cloned $DATA_BRANCH."
+          else
+            echo "No $DATA_BRANCH yet; starting one with no history behind it."
+            mkdir data
+            cd data
+            git init --quiet
+            git remote add origin "$REMOTE"
+            git checkout --quiet --orphan "$DATA_BRANCH"
+          fi
+
+      - name: Take the snapshot and merge it in
+        env:
+          # The collector shells out to `gh api`, which reads GH_TOKEN. The traffic
+          # endpoints need push access: if the job token is not enough in this
+          # repository's settings, add a PAT as the secret TRAFFIC_TOKEN -- fine-grained
+          # with "Administration: read", or classic with `repo`.
+          GH_TOKEN: ${{ secrets.TRAFFIC_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p data/metrics
+          python3 repo/utils/collect_github_traffic.py \
+            --repo "${{ github.repository }}" \
+            --out data/metrics
+
+      - name: Show what is on record now
+        run: python3 repo/utils/collect_github_traffic.py --summary --out data/metrics
+
+      - name: Commit, but only when something moved
+        working-directory: data
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add metrics
+          if git diff --cached --quiet; then
+            echo "Nothing changed today."
+            exit 0
+          fi
+          git commit --quiet -m "Traffic snapshot $(date -u +%Y-%m-%d)"
+          git push --quiet origin "HEAD:$DATA_BRANCH"
+          echo "Pushed to $DATA_BRANCH."

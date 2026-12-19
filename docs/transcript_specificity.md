@@ -94,7 +94,7 @@ python3 scripts/transcript_provenance.py \
     --transcripts tests/verification1/verification1_transcripts.txt
 ```
 
-On the committed `verification1` output that is **45 of 45 rows on a supplied transcript** — every
+On the reference `verification1` output that is **45 of 45 rows on a supplied transcript** — every
 row, no fallback. `tests/verification5/test_docs_claims.py` asserts that this page's figure and the
 script's answer still agree.
 
@@ -104,7 +104,7 @@ script's answer still agree.
 |---|---|---|
 | VEP core fields | **Yes** | one CSQ block per transcript; the selected block is yours |
 | `HGVSc`, `HGVSp` | **Yes, provably** | the transcript is inside the value |
-| LOEUF | **Yes, and it matters** | plugin run with `match_by=transcript`. LOEUF is widely described as a gene-level metric; in the dataset it is per transcript, and the values differ. Of the 14,247 genes with more than one transcript in `loeuf_dataset_grch38.tsv.gz`, **13,236 (93%) have a different LOEUF on different transcripts** — KAT6B is 0.057 on `ENST00000650232` (CDS 2,974 bp, 14 coding exons) and 1.891 on `ENST00000649119` (CDS 23 bp, 1 exon), because a short transcript has few possible loss-of-function sites, so the expected count is tiny and the confidence interval's upper bound is large. Looking LOEUF up by gene would therefore give an arbitrary transcript's value and be wrong 93% of the time, sometimes by the distance between "among the most constrained genes" and "no constraint signal at all" |
+| LOEUF | **Yes, and it matters** | plugin run with `match_by=transcript`. LOEUF is widely described as a gene-level metric; in the dataset it is per transcript, and the values differ. Of the 14,247 genes with at least two transcripts carrying a value in `loeuf_dataset_grch38.tsv.gz`, **13,236 (93%) have a different LOEUF on different transcripts** — KAT6B is 0.057 on `ENST00000650232` (CDS 2,974 bp, 14 coding exons) and 1.891 on `ENST00000649119` (CDS 23 bp, 1 exon), because a short transcript has few possible loss-of-function sites, so the expected count is tiny and the confidence interval's upper bound is large. Looking LOEUF up by gene would therefore give an arbitrary transcript's value and be wrong 93% of the time, sometimes by the distance between "among the most constrained genes" and "no constraint signal at all" |
 | dbNSFP predictors | **Yes** (default) | plugin run with `transcript_match=1`. Without it the cell held one value per transcript and marked none — see below |
 | SpliceAI, `compute` mode | **Yes** | the model is run against an annotation built from your `--transcripts-file`, and `SpliceAI_pred_SYMBOL` records which transcript each score was computed on (`MET--NM_000245.4`) |
 | OncoKB, protein-change query | **Yes** | queried with the selected transcript's `HGVSp_Short` |
@@ -136,7 +136,7 @@ it against — so a REVEL value is not guaranteed to describe your transcript.
 That flag was added deliberately, and removing it has a cost. REVEL's file keys on older
 Ensembl identifiers: it holds 0.931 for BRAF V600E on `ENST00000288602` while the pipeline
 reports `ENST00000646891`. Without `no_match=1` the column was empty for 9 of 71 missense rows
-in a 93-variant cohort — every BRAF among them — and the SVIG-UK code O5, worth up to +4, was
+in a 93-variant cohort — every BRAF among them — and the SVIG-UK code O5, worth up to +2 on the REVEL route SMART automates (the guideline's Strong [+4] is the splicing route, which is not automated), was
 silently unavailable for those variants. So the choice is between a score that may come from a
 neighbouring transcript and no score at all, and the pipeline currently takes the score.
 

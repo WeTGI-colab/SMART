@@ -274,7 +274,7 @@
       <div class="card">
         <div class="icon">📊</div>
         <h3>Three output tiers</h3>
-        <p>Clinical TSV (77 fields), bioinformatics TSV (670 fields), and full MAF (1,000+ fields). Each audience gets exactly what they need.</p>
+        <p>Clinical TSV (78 fields), bioinformatics TSV (700 fields), full MAF (1,167 fields), and a separate SVIG-UK oncogenicity classification (49 fields, under development and validation). Each audience gets exactly what they need.</p>
       </div>
 
       <div class="card">
@@ -298,7 +298,7 @@
       <div class="card">
         <div class="icon">✅</div>
         <h3>Extensive verification</h3>
-        <p>Four integration suites (field-level API check, caller compatibility, transcript prioritisation impact, parallel processing) plus 161 unit tests.</p>
+        <p>Seven integration suites (field-level API check against the sources' own APIs, a second check against the reference files on disk, caller compatibility, transcript prioritisation, parallel processing, tumour-type resolution) plus 1,334 unit tests.</p>
       </div>
 
     </div>
@@ -310,30 +310,37 @@
   <div class="section-inner">
     <h2>Output tiers</h2>
     <p>
-      Every pipeline run produces three files from a single post-analysis step.
+      Every pipeline run produces three annotation files from a single post-analysis step,
+      plus a separate oncogenicity classification.
       Column counts scale with OncoKB evidence — runs with more variants across
-      more tumour types produce more expanded JSON columns.
+      more tumour types produce more expanded JSON columns, so the counts below are those
+      of the reference run.
     </p>
     <div class="tiers">
       <div class="tier-card t3">
         <h3>Tier 3 — Clinical</h3>
         <span class="filename">Final_result_tier3.tsv</span>
-        <p>77 curated fields for clinical scientists. Variant identity, consequence, top-line OncoKB actionability, ClinVar, CancerHotspots, and pathogenicity scores. Two-row header (field names + source metadata).</p>
+        <p>78 curated fields for clinical scientists. Variant identity, consequence, top-line OncoKB actionability, ClinVar, CancerHotspots, and pathogenicity scores. Two-row header (field names + source metadata).</p>
       </div>
       <div class="tier-card t2">
         <h3>Tier 2 — Bioinformatics</h3>
         <span class="filename">Final_result_tier2.tsv</span>
-        <p>670 fields for bioinformaticians. Extends Tier 3 with full gnomAD stratification, all SpliceAI delta scores, complete CIViC annotation, and every OncoKB JSON expansion (<code>ONCOKB_TX_*</code>, <code>ONCOKB_DIAG_*</code>).</p>
+        <p>700 fields for bioinformaticians. Extends Tier 3 with full gnomAD stratification, all SpliceAI delta scores, complete CIViC annotation, and every OncoKB JSON expansion (<code>ONCOKB_TX_*</code>, <code>ONCOKB_DIAG_*</code>).</p>
       </div>
       <div class="tier-card t1">
         <h3>Tier 1 — Full MAF</h3>
         <span class="filename">Final_result_tier1.maf</span>
-        <p>1,000+ fields in standard MAF format. All non-dropped fields for downstream tools: cBioPortal, oncoPrint generators, R/Python analysis pipelines.</p>
+        <p>1,167 fields in standard MAF format. All non-dropped fields for downstream tools: cBioPortal, oncoPrint generators, R/Python analysis pipelines.</p>
+      </div>
+      <div class="tier-card t3">
+        <h3>Tier 4 &mdash; SVIG-UK <small style="font-weight:normal">(under development and validation)</small></h3>
+        <span class="filename">Final_result_tier4.tsv</span>
+        <p>49 fields: the ACGS/SVIG-UK oncogenicity classification, kept in its own file. Final class and score, one column per code (O1&ndash;O11, B1&ndash;B7) with the strength applied, and the evidence behind every code that fired. <strong>Not a validated clinical output</strong> &mdash; every verdict is an automated suggestion for a clinical scientist to review and confirm.</p>
       </div>
     </div>
     <p style="margin-top:1.2rem; font-size:0.9em;">
       &#8594; <a href="example-output.html">Browse the full output from the Verification&nbsp;1 test run
-      (18&nbsp;variants (22&nbsp;output rows), 3&nbsp;tiers) as interactive tables</a>
+      (45&nbsp;variants, 4&nbsp;tiers) as interactive tables</a>
     </p>
   </div>
 </section>
@@ -444,7 +451,7 @@
     <div class="cta-box">
       <div>
         <h3>Browse live example output</h3>
-        <p>18 variants &middot; 22 output rows &middot; 3 tiers &middot; colour-coded OncoKB levels &middot; searchable &amp; sortable</p>
+        <p>45 variants &middot; 45 output rows &middot; 4 tiers &middot; colour-coded OncoKB levels &middot; searchable &amp; sortable</p>
       </div>
       <a class="btn-primary" href="example-output.html">Open interactive tables &rarr;</a>
     </div>

@@ -6,7 +6,8 @@ This verification demonstrates that the preferred-transcript whitelist meaningfu
 changes the VEP annotation output, and that the pipeline consistently selects the
 correct transcript for clinically actionable variants.
 
-The pipeline is run twice on the same VCF using two different transcript files.
+The pipeline is run three times on the same VCF: once per transcript file, then once with
+both files combined.
 `verify.py` then confirms:
 
 1. **DIFFER** — targeted variants produce different VEP annotations between runs
@@ -64,7 +65,27 @@ bash tests/verification3/run_verification3.sh
 This will:
 1. Run the pipeline with `transcripts_A.txt` → output in `output_A/`
 2. Run the pipeline with `transcripts_B.txt` → output in `output_B/`
-3. Run `verify.py` comparing both MAF outputs
+3. Run the pipeline with `transcripts_AB.txt`, both lists combined → output in `output_AB/`
+4. Run `verify.py` comparing the A and B MAF outputs
+
+## The third run — two transcripts, one verdict
+
+`transcripts_AB.txt` is A and B put together, so every gene has two preferred accessions and
+one genomic change comes back as two rows. That is the case a scientist actually meets: two
+rows that disagree about the residue, which must not disagree about whether the variant is
+oncogenic.
+
+The current run gives four changes, two rows each. Three of the four report a different
+protein change between transcripts -- TP53 `p.R175H` against `p.R43H`, EGFR `p.L858R` against
+`p.L813R`, FGFR1 `p.N546K` against `p.N577K` -- and all four return the same verdict and the
+same therapy level on both rows. FGFR1 is the mirror case: OncoKB curates it on
+NM_001174067, which is not MANE, so there it is the MANE accession that needs the genomic
+fallback. Preferring MANE is not what makes the knowledgebases agree with you.
+
+Until 2.1.1 this run was not in the script. `output_AB/` existed, built by hand, and nothing
+regenerated or checked it, so the behaviour described here was evidenced by an artefact that
+had drifted a version behind the rest of the tree. The assertions now live in
+[`tests/verification5/test_one_change_one_verdict.py`](../verification5/test_one_change_one_verdict.py).
 
 ## Design rationale — why expected values are hardcoded
 

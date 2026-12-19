@@ -81,6 +81,8 @@ SOURCES = {
     "revel":    dict(path="REVEL/new_tabbed_revel_grch38.tsv.gz",          contig="plain"),
     "loeuf":    dict(path="gnomAD_constraints/loeuf_dataset_grch38.tsv.gz", contig=None),
     "dbnsfp":   dict(path="dbNSFP/dbNSFP5.0a_grch38.smart.gz",             contig="plain"),
+    "cadd":     dict(path="CADD/whole_genome_SNVs.tsv.gz",                 contig="plain"),
+    "cadd_indel": dict(path="CADD/gnomad.genomes.r4.0.indel.tsv.gz",       contig="plain"),
 }
 
 # SpliceAI's INFO is one pipe-delimited record; the plugin names the columns after it
@@ -538,6 +540,81 @@ def check_revel(refs, row, cols, header):
             for c2 in cols]
 
 
+# CADD was the one annotation source with no local check at all. It populates two delivered
+# columns -- CADD_RAW in tier 2 and CADD_PHRED in tier 3 -- from an 87 GB table, and before
+# this it had two checks in the whole suite, both against the OncoKB-era API verification,
+# while every other local source had dozens to thousands. An 87 GB file that nothing reads
+# back is exactly the shape of the CIViC corruption described in
+# scripts/verify_reference_files.py: a plausible-looking empty column is indistinguishable
+# from "this variant has no score".
+#
+# CADD names its own release in the file ('##CADD GRCh38-v1.7' on line 1), which the other
+# score tables do not, so for this one source the version behind a value is recoverable from
+# the data rather than only from the filename.
+CADD_COLUMNS = {"CADD_RAW": "RawScore", "CADD_PHRED": "PHRED"}
+
+SNV_BASES = {"A", "C", "G", "T"}
+
+
+def check_cadd(refs, row, cols, headers):
+    """CADD, against whichever of its two tables holds the variant.
+
+    The MAF carries alleles left-anchored in VCF style -- an insertion as `C` -> `CTCTG`,
+    a deletion as `GT` -> `G` -- which is the same representation CADD's indel table uses,
+    so substitutions and indels both resolve by an exact (Pos, Ref, Alt) match. They just
+    live in different files: single-base substitutions in whole_genome_SNVs.tsv.gz, indels
+    in the gnomAD indel table.
+
+    An MNV such as this cohort's BRAF `CA` -> `GT` is in neither table -- it is two
+    substitutions in one record -- so it is skipped with that as the reason, because an
+    absent CADD score there is the right answer rather than a gap. CNAs never reach this
+    function: the caller drops every row with a symbolic ALT before dispatching to any
+    module. The non-ACGT branch below is therefore a guard rather than a path this cohort
+    exercises.
+    """
+    ref_allele = str(row.get("Reference_Allele", "") or "")
+    alt_allele = str(row.get("Tumor_Seq_Allele2", "") or "")
+    bases = set(ref_allele) | set(alt_allele)
+
+    if not ref_allele or not alt_allele or not bases <= SNV_BASES:
+        return [(c, None, "SKIP: symbolic or non-ACGT allele; CADD scores neither") for c in cols]
+    if len(ref_allele) == len(alt_allele) == 1:
+        source = "cadd"
+    elif len(ref_allele) != len(alt_allele):
+        source = "cadd_indel"
+    else:
+        return [(c, None, f"SKIP: {len(ref_allele)}-base substitution; CADD tabulates "
+                          f"single-base substitutions and indels, not MNVs") for c in cols]
+
+    spec = SOURCES[source]
+    path = os.path.join(refs, spec["path"])
+    if not os.path.exists(path):
+        return [(c, "", f"SKIP: source file absent: {spec['path']}") for c in cols]
+    header = headers.get(source)
+    if not header:
+        return [(c, "", f"SKIP: could not read the column header of {spec['path']}")
+                for c in cols]
+
+    idx = {n: i for i, n in enumerate(header)}
+    c = contig(row["Chromosome"], spec["contig"])
+    pos = int(row["Start_Position"])
+    hits = [r for r in tabix(path, f"{c}:{pos}-{pos}")
+            if len(r) > max(idx.values())
+            and r[idx["Pos"]] == str(pos)
+            and r[idx["Ref"]] == ref_allele
+            and r[idx["Alt"]] == alt_allele]
+
+    out = []
+    for col in cols:
+        src_col = CADD_COLUMNS.get(col)
+        if src_col is None or src_col not in idx:
+            out.append((col, None, f"SKIP: {col} has no counterpart in the CADD table"))
+            continue
+        note = None if hits else f"not in {os.path.basename(spec['path'])}"
+        out.append((col, {r[idx[src_col]] for r in hits}, note))
+    return out
+
+
 # The LOEUF plugin refuses these two consequences outright (Plugins/LOEUF.pm):
 #   return {} if grep {$_->SO_term eq 'downstream_gene_variant'
 #                   || $_->SO_term eq 'upstream_gene_variant'} ...
@@ -616,7 +693,13 @@ def tsv_header(refs, source):
     if not os.path.exists(path):
         return None
     with gzip.open(path, "rt") as fh:
-        return fh.readline().rstrip("\n").lstrip("#").split("\t")
+        for line in fh:
+            # CADD puts a '##' copyright line above its column header; the other sources
+            # start with the header itself, so skipping '##' changes nothing for them.
+            if line.startswith("##"):
+                continue
+            return line.rstrip("\n").lstrip("#").split("\t")
+    return None
 
 
 # ---------------------------------------------------------------- gnomAD, via the API
@@ -878,6 +961,7 @@ def run(maf_path, refs, modules, out_path, cache_dir=None, sleep=0.2):
         "dbnsfp":   of(lambda s: s.startswith("dbNSFP")),
         "gnomad":   of(lambda s: s.startswith("gnomAD")),
         "genie":    sorted(c for c in cols if c.startswith("GENIE_")),
+        "cadd":     of(lambda s: s == "CADD"),
     }
     # VEP's own fields, which Config.yaml attributes to ClinVar: they come from
     # --everything, not from our --custom ClinVar annotation, so they are not in
@@ -900,6 +984,8 @@ def run(maf_path, refs, modules, out_path, cache_dir=None, sleep=0.2):
     loeuf_table = load_loeuf(refs) if "loeuf" in modules else None
     genie_counts = load_genie_counts(refs) if "genie" in modules else None
     revel_hdr = tsv_header(refs, "revel") if "revel" in modules else None
+    cadd_hdrs = ({s: tsv_header(refs, s) for s in ("cadd", "cadd_indel")}
+                 if "cadd" in modules else {})
     dbnsfp_hdr = tsv_header(refs, "dbnsfp") if "dbnsfp" in modules else None
 
     results = []
@@ -920,6 +1006,8 @@ def run(maf_path, refs, modules, out_path, cache_dir=None, sleep=0.2):
             plan.append(("SpliceAI", check_spliceai(refs, row, groups["spliceai"])))
         if "revel" in modules and groups["revel"] and revel_hdr:
             plan.append(("REVEL", check_revel(refs, row, groups["revel"], revel_hdr)))
+        if "cadd" in modules and groups["cadd"]:
+            plan.append(("CADD", check_cadd(refs, row, groups["cadd"], cadd_hdrs)))
         if "loeuf" in modules and groups["loeuf"]:
             if loeuf_applies(row):
                 plan.append(("LOEUF", check_loeuf(refs, row, groups["loeuf"], loeuf_table)))
@@ -1009,7 +1097,7 @@ def main():
     p.add_argument("--refs", required=True, help="the reference directory the run used")
     p.add_argument("--output", default="local_source_results.tsv")
     p.add_argument("--modules", nargs="+",
-                   default=["clinvar", "hotspots", "spliceai", "revel", "loeuf", "dbnsfp",
+                   default=["clinvar", "hotspots", "spliceai", "revel", "loeuf", "dbnsfp", "cadd",
                             "gnomad", "genie"])
     p.add_argument("--cache", default=None,
                    help="directory for cached VEP API responses, so a re-run costs nothing")

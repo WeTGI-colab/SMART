@@ -685,3 +685,58 @@ class TestEveryCheckNamesItsVariant:
             ids = {r["Variant_ID"] for r in _csv.DictReader(fh, delimiter="\t")}
         assert ids - {"."}, "every row still says '.': no check can be traced to a variant"
         assert len(ids) > 1, f"only {len(ids)} distinct variant label(s) across the file"
+
+
+class TestCaddRouting:
+    """CADD keeps substitutions and indels in two different tables.
+
+    Picking the wrong one returns no rows, and no rows is reported as "the source has no
+    score here" -- which for CADD is a real answer (not every indel is in the table), so a
+    routing mistake would look exactly like a legitimate absence. These tests pin the
+    routing itself, without touching the 87 GB files.
+    """
+
+    def route(self, ref, alt):
+        """Which source check_cadd would consult, read back from its own skip reasons."""
+        row = {"Reference_Allele": ref, "Tumor_Seq_Allele2": alt,
+               "Chromosome": "chr1", "Start_Position": "1"}
+        # An empty refs directory makes every table "absent", and the skip note names the
+        # file that was wanted -- which is the routing decision, stated.
+        out = vls.check_cadd("/nonexistent-refs", row, ["CADD_PHRED"], {})
+        return out[0][2] or ""
+
+    def test_a_substitution_goes_to_the_snv_table(self):
+        assert "whole_genome_SNVs" in self.route("C", "T")
+
+    def test_an_insertion_goes_to_the_indel_table(self):
+        assert "indel" in self.route("C", "CTCTG")
+
+    def test_a_deletion_goes_to_the_indel_table(self):
+        assert "indel" in self.route("GT", "G")
+
+    def test_a_multi_nucleotide_substitution_is_skipped_and_says_why(self):
+        """BRAF CA>GT in verification1: two substitutions in one record, in neither table."""
+        note = self.route("CA", "GT")
+        assert "MNV" in note and "SKIP" in note
+
+    def test_a_symbolic_alt_is_skipped(self):
+        note = self.route("N", "<DUP>")
+        assert "SKIP" in note and "symbolic" in note
+
+    def test_the_column_mapping_is_the_one_the_table_uses(self):
+        """CADD's columns are RawScore and PHRED, not CADD_RAW and CADD_PHRED."""
+        assert vls.CADD_COLUMNS == {"CADD_RAW": "RawScore", "CADD_PHRED": "PHRED"}
+
+    def test_both_cadd_tables_are_registered_with_plain_contigs(self):
+        for key in ("cadd", "cadd_indel"):
+            assert key in vls.SOURCES, f"{key} is not in SOURCES"
+            assert vls.SOURCES[key]["contig"] == "plain", (
+                f"{key} must query CADD with '1', not 'chr1'")
+
+    def test_the_header_reader_skips_the_copyright_line(self):
+        """CADD puts '##CADD GRCh38-v1.7 (c) ...' above its column header."""
+        import inspect
+        src = inspect.getsource(vls.tsv_header)
+        assert 'startswith("##")' in src, (
+            "tsv_header no longer skips '##' lines; for CADD it would return the copyright "
+            "line as the column names and every lookup would silently find nothing")

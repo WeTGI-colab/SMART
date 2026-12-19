@@ -18,6 +18,11 @@ Required:
   --output-dir DIR         Directory where all results will be written. Must be a
                            mounted volume (e.g. -v /host/results:/results) so that
                            output is preserved after the container exits.
+  --input-dir DIR          Directory holding the input VCFs. They must sit directly in
+                           it, not in a subdirectory: the search is one level deep.
+                           Defaults to ./OriginalVcf, resolved against the container's
+                           working directory (/output), which is almost never what you
+                           want -- pass the directory you mounted.
 
 Optional (full pipeline):
   <ONCOKB_TOKEN>           OncoKB API token. If omitted, the pipeline stops
@@ -77,18 +82,22 @@ Options:
   --help                           Show this help
 
 Volumes:
-  Mount your data directory (containing OriginalVcf/) at /data
+  Mount the directory holding your VCFs and pass it as --input-dir
+  Mount a writable directory for results and pass it as --output-dir
   Mount your reference directory at /refs (or wherever --ref-dir points)
 
 Examples:
   docker run --rm \\
-    -v \$(pwd):/data \\
+    -v \$(pwd)/vcfs:/data \\
+    -v \$(pwd)/results:/results \\
     -v /mnt/data1/vep_test:/refs \\
     smart \\
     "\$ONCOKB_TOKEN" \\
     --transcripts-file /data/TSO500_transcripts_list.txt \\
+    --config /data/Config.yaml \\
     --ref-dir /refs \\
-    --config /data/Config.yaml
+    --input-dir /data \\
+    --output-dir /results
 
 EOF
 }
@@ -444,6 +453,39 @@ fi
 
 # Fetch OncoKB version info only when a token is available
 if [[ $VEP_ONLY -eq 0 ]]; then
+    # Check the token before annotating anything. /api/v1/info is public, so querying it
+    # says nothing about the token: a rejected one used to surface only as every OncoKB
+    # column coming back empty, hours later, in a run that exited 0. 401 and 403 are not
+    # retryable statuses in oncokb2.0.py, so nothing upstream catches it either. One
+    # authenticated call on a known gene costs a second and turns that into a refusal here.
+    # It has to be an annotation endpoint. /api/v1/info and /utils/allCuratedGenes are
+    # public and answer 200 to a made-up token, so neither can tell a good one from a bad
+    # one. byProteinChange answers 200 with a valid token and 401 without: measured.
+    ONCOKB_AUTH_CODE=$(curl -s -o /dev/null -w '%{http_code}' \
+        -H "Authorization: Bearer $ONCOKB_TOKEN" \
+        "https://www.oncokb.org/api/v1/annotate/mutations/byProteinChange?hugoSymbol=BRAF&alteration=V600E" \
+        || echo "000")
+    case "$ONCOKB_AUTH_CODE" in
+        200)
+            echo "OncoKB token accepted (HTTP 200)."
+            ;;
+        401|403)
+            echo "ERROR: OncoKB rejected the token (HTTP $ONCOKB_AUTH_CODE)."
+            echo "       Every OncoKB column would be empty and the run would still exit 0,"
+            echo "       so it stops here instead. Check the token, or run without one for"
+            echo "       VEP-only mode."
+            exit 2
+            ;;
+        000)
+            echo "WARNING: could not reach the OncoKB API to check the token. Continuing;"
+            echo "         if the network is down, the OncoKB columns will be empty."
+            ;;
+        *)
+            echo "WARNING: OncoKB returned HTTP $ONCOKB_AUTH_CODE when checking the token."
+            echo "         Continuing, but treat empty OncoKB columns as suspect."
+            ;;
+    esac
+
     ONCOKB_INFO=$(curl -s https://www.oncokb.org/api/v1/info || echo "")
     ONCOKB_DATA_VERSION=$(echo "$ONCOKB_INFO" | grep -oP '"dataVersion":\{"version":"\K[^"]+' || echo "unknown")
     ONCOKB_DATA_DATE=$(echo "$ONCOKB_INFO" | grep -oP '"dataVersion":\{"version":"[^"]+","date":"\K[^"]+' || echo "unknown")
@@ -564,6 +606,12 @@ if [[ "$SPLICEAI_MODE" == "compute" && -z "$TRANSCRIPTS_FILE" ]]; then
     echo "ERROR: --spliceai compute needs --transcripts-file: the annotation is built from it,"
     echo "       so that each score describes the transcript the report names."
     echo "       Supply one, or use --spliceai lookup."
+    if [[ $VEP_ONLY -eq 1 ]]; then
+        echo ""
+        echo "       This applies in VEP-only mode too, including the VEP-only run you get"
+        echo "       when no OncoKB token is supplied: SpliceAI runs inside the VEP step,"
+        echo "       before the point where the rest of the pipeline is skipped."
+    fi
     exit 2
 fi
 if [[ "$SPLICEAI_MODE" == "compute" ]]; then
@@ -732,18 +780,18 @@ process_sample() {
     if [[ $VEP_ONLY -eq 1 ]]; then
         echo ">>> VEP-only mode: skipping OncoKB, vcf2table, MafAnnotator for $sample"
         local ORIGINAL_COUNT PASS_COUNT LIFTED_COUNT ANNOTATED_COUNT
-        ORIGINAL_COUNT=$(zgrep -vc "^#" "$vcf")
+        ORIGINAL_COUNT=$(zgrep -vc "^#" "$vcf" || true)
         if [[ $DO_PASS_FILTER -eq 1 ]]; then
-            PASS_COUNT=$(zgrep -vc "^#" "$FILTERED_VCF")
+            PASS_COUNT=$(zgrep -vc "^#" "$FILTERED_VCF" || true)
         else
             PASS_COUNT="$ORIGINAL_COUNT"
         fi
         if [[ $DO_LIFTOVER -eq 1 ]]; then
-            LIFTED_COUNT=$(grep -vc "^#" "$LIFTED_VCF")
+            LIFTED_COUNT=$(grep -vc "^#" "$LIFTED_VCF" || true)
         else
             LIFTED_COUNT="$PASS_COUNT"
         fi
-        ANNOTATED_COUNT=$(grep -vc "^#" "$ANNOTATED_VCF")
+        ANNOTATED_COUNT=$(grep -vc "^#" "$ANNOTATED_VCF" || true)
         echo -e "${sample}\t${ORIGINAL_COUNT}\t${PASS_COUNT}\t${LIFTED_COUNT}\t${ANNOTATED_COUNT}\tN/A\tN/A" \
             > "${COUNT_FILE}.${sample}"
         echo "--- $sample complete (VEP only) ---"
@@ -827,20 +875,24 @@ process_sample() {
     fi
 
     # --- Variant counts (written to per-sample temp file to avoid concurrent writes) ---
+    # grep -c exits 1 when it counts nothing, and the count is what we want, not the
+    # status. Without "|| true" a sample with no variants left after filtering kills
+    # process_sample here under set -e, after VEP and OncoKB have already run, and the
+    # only thing the user sees is "Sample failed". A zero is a result; report it.
     local ORIGINAL_COUNT PASS_COUNT LIFTED_COUNT ANNOTATED_COUNT ONCOKB_COUNT TABLE_COUNT
-    ORIGINAL_COUNT=$(zgrep -vc "^#" "$vcf")
+    ORIGINAL_COUNT=$(zgrep -vc "^#" "$vcf" || true)
     if [[ $DO_PASS_FILTER -eq 1 ]]; then
-        PASS_COUNT=$(zgrep -vc "^#" "$FILTERED_VCF")
+        PASS_COUNT=$(zgrep -vc "^#" "$FILTERED_VCF" || true)
     else
         PASS_COUNT="$ORIGINAL_COUNT"
     fi
     if [[ $DO_LIFTOVER -eq 1 ]]; then
-        LIFTED_COUNT=$(grep -vc "^#" "$LIFTED_VCF")
+        LIFTED_COUNT=$(grep -vc "^#" "$LIFTED_VCF" || true)
     else
         LIFTED_COUNT="$PASS_COUNT"
     fi
-    ANNOTATED_COUNT=$(grep -vc "^#" "$ANNOTATED_VCF")
-    ONCOKB_COUNT=$(grep -vc "^#" "$ONCOKB_VCF")
+    ANNOTATED_COUNT=$(grep -vc "^#" "$ANNOTATED_VCF" || true)
+    ONCOKB_COUNT=$(grep -vc "^#" "$ONCOKB_VCF" || true)
     TABLE_COUNT=$(( $(wc -l < "$TABLE_CSV") - 1 ))
 
     echo -e "${sample}\t${ORIGINAL_COUNT}\t${PASS_COUNT}\t${LIFTED_COUNT}\t${ANNOTATED_COUNT}\t${ONCOKB_COUNT}\t${TABLE_COUNT}" \

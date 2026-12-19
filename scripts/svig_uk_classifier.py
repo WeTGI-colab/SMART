@@ -2120,7 +2120,11 @@ TIER4_EVIDENCE_COLUMNS = ["gnomADe_AF", "gnomADg_AF", "REVEL", "SpliceAI_pred_DS
                           "DOMAINS"]
 
 
-REVIEW_STATUS = "Automated suggestion - review and confirmation by a clinical scientist required"
+# Tier 4 is not a validated clinical output. It is stated here, on every row, rather than
+# only in the documentation: a Tier 4 file that leaves this repository is read on its own,
+# and a verdict column with no such mark beside it reads as a result.
+REVIEW_STATUS = ("UNDER DEVELOPMENT AND VALIDATION - automated suggestion, "
+                 "review and confirmation by a clinical scientist required")
 CLASS_BOUNDARIES = (10, 6, 0, -1, -7)  # lowest score of Oncogenic, LO, VUS; highest of LB (-1), Benign (-7)
 
 
@@ -2157,7 +2161,7 @@ def review_flags(result):
 
 
 def tier4_header(smart_version=""):
-    src = f"SMART SVIG-UK classifier v{CLASSIFIER_VERSION}"
+    src = f"SMART SVIG-UK classifier v{CLASSIFIER_VERSION} (under development and validation)"
     ver = f"{GUIDELINE}; SMART {smart_version}".strip("; ")
     meta = {c: f"Copied from Tier 1 | SMART annotation | {smart_version or 'see Tier 1'}"
             for c in TIER4_ID_COLUMNS + TIER4_EVIDENCE_COLUMNS}
@@ -2166,11 +2170,13 @@ def tier4_header(smart_version=""):
                             f"code or broad group) | {src} | {ver}",
         "TUMOUR_GROUP": f"Tumour group derived from the tumour type (myeloid, lymphoid, haem, solid, unknown) | {src} | {ver}",
         "GENE_ROLE": f"Mode of action used for O2/B2/O10 (oncogene, tumour suppressor) and its source | {src} | {ver}",
-        "SVIG_UK_CLASS": f"Final class: Oncogenic (>=10), Likely Oncogenic (6-9), VUS (0-5), Likely Benign (-1 to -6), "
+        "SVIG_UK_CLASS": f"UNDER DEVELOPMENT AND VALIDATION - not a validated clinical classification. Final class: "
+                         f"Oncogenic (>=10), Likely Oncogenic (6-9), VUS (0-5), Likely Benign (-1 to -6), "
                          f"Benign (<=-7); stand-alone O1/B1/B2 and the minimum-two-codes rule applied | {src} | {ver}",
         "SVIG_UK_SCORE": f"Sum of points of the codes applied (empty for stand-alone O1, B1, B2) | {src} | {ver}",
-        "SVIG_UK_REVIEW_STATUS": f"The classification is an automated suggestion; SVIG-UK requires professional "
-                                 f"judgement, so a clinical scientist must review and confirm it | {src} | {ver}",
+        "SVIG_UK_REVIEW_STATUS": f"Tier 4 is under development and validation. The classification is an automated "
+                                 f"suggestion; SVIG-UK requires professional judgement, so a clinical scientist must "
+                                 f"review and confirm it | {src} | {ver}",
         "SVIG_UK_REVIEW_FLAGS": f"Reasons to review this variant closely: missing resources, minimum-two-codes "
                                 f"downgrades, conflicting evidence, score within 1 point of a class boundary, unknown "
                                 f"gene role, CHIP correction, codes not automated | {src} | {ver}",
@@ -2206,8 +2212,14 @@ def tier4_json(rows, results, smart_version, args):
             "review_flags": review_flags(result),
         })
     return {
+        # First key on purpose: a consumer that prints the head of this file, or a reviewer
+        # who opens it, meets the caveat before the verdicts.
+        "status": "UNDER DEVELOPMENT AND VALIDATION",
+        "status_detail": ("Tier 4 is not a validated clinical output. Every classification "
+                          "in this file is an automated suggestion that a clinical "
+                          "scientist must review and confirm."),
         "classification_system": GUIDELINE,
-        "classifier": f"SMART SVIG-UK classifier v{CLASSIFIER_VERSION}",
+        "classifier": f"SMART SVIG-UK classifier v{CLASSIFIER_VERSION} (under development and validation)",
         "smart_version": smart_version,
         "settings": {"tumour_type": args.tumour_type, "o4_on_target": getattr(args, "o4_on_target", "lineage")},
         "code_definitions": CODE_DEFINITIONS,

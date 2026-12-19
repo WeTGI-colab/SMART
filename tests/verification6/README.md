@@ -11,7 +11,8 @@ Twelve OncoKB queries and two VEP passes, so it runs in a few minutes on its own
 ## What it is for
 
 SMART accepts a tumour type three ways — `--tumour-type`, a per-variant `TUMOUR_TYPE`
-column, or the filename — and uses it for the Tier 4 SVIG-UK classification, specifically
+column, or the filename — and uses it for the Tier 4 SVIG-UK classification (under development
+and validation), specifically
 O4. It does **not** pass it to OncoKB. `entrypoint.sh` calls `MafAnnotator.py` with no `-t`
 and no `ONCOTREE_CODE` column, so every OncoKB query is pan-cancer. The annotator's own
 help states the three routes it would accept:

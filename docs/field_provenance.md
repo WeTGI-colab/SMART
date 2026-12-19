@@ -59,14 +59,15 @@ every population-frequency and predictor column would have been relabelled "VEP"
 
 **Columns no VCF describes keep `Config.yaml`.** That is the MAF standard columns, everything
 SMART computes, and the OncoKB MafAnnotator columns, which come from a table and have no
-headers — 851 of the 1,167 Tier 1 columns in the committed `tests/verification1` run resolve to
+headers — 851 of the 1,167 Tier 1 columns in the reference `tests/verification1` run resolve to
 source `OncoKB`, so this is the majority of the sheet. Their *version*, however, is the OncoKB data
 version observed in the run: an analysis cannot span two OncoKB releases, so the release is a
 property of the run, not of the tool.
 
 ## What it currently resolves
 
-Measured on the committed run under `tests/verification1/output/`, by passing each Tier 1 column
+Measured on the reference run under `tests/verification1/output/` (regenerated per run, not in
+git — see the note in `SMART_pipeline_metadata.md`), by passing each Tier 1 column
 through `vcf_metadata.resolve()` with that run's own `logs/verification1.vcf_metadata.json`:
 
 | | Count |
@@ -90,6 +91,16 @@ columns now resolve to nothing, where 475 of 807 did. The column count itself gr
 cohort, because the OncoKB evidence columns are padded to the widest row in a run, which is why
 these figures are stated against a named run rather than in the abstract.
 `tests/verification5/test_docs_claims.py` recomputes them and fails if this table drifts.
+
+**When a slot cannot be filled, it says `UNKNOWN`.** `post_analysis.py` writes the metadata row as
+`description | source | version`, and any of the three that the resolver cannot supply becomes the
+literal string `UNKNOWN` rather than being left blank — so a reader can tell "nothing is recorded"
+apart from "recorded as empty". The exposure is the columns SMART computes itself, which carry a
+`source` in `Config.yaml` but no `version`: `SPLICEAI_MAX_DS`, `ANNOTATION_FLAGS` and `VAF`. In
+practice the resolver fills those from the run — `VAF` comes out as `SMART | vcf_v2.4`, taking the
+version from the input VCF's own header — and **no column in the reference run's Tier 2 or Tier 3
+metadata row contains `UNKNOWN`**. It is worth knowing the string can appear, and worth treating
+it as a defect in the configuration rather than a property of the column if it does.
 
 ## What is checked
 

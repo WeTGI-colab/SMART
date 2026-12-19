@@ -33,7 +33,7 @@ What had drifted, and what each group below now holds:
   - `field_provenance.md` quoted 754 OncoKB columns and 423 field definitions against 848 and
     427 + 37 patterns.
 
-Numbers that move with the cohort are therefore recomputed here from the committed run rather
+Numbers that move with the cohort are therefore recomputed here from the reference run rather
 than compared against a second hardcoded copy, and the docs state them against that named run.
 Everything that needs the run output skips when it is absent: `tests/verification1/output/` is
 gitignored, so a fresh clone has none of it.

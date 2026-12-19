@@ -51,7 +51,7 @@ annotation logic, VEP field extraction, and post-processing transformations.
 
 ## Variants
 
-29 records: 24 SNVs, 1 indel, 4 CNAs.
+45 records: 35 SNVs, one MNV, five indels and four CNAs.
 The "Reported change" column is what the pipeline actually annotated, read back from
 `output/FINAL_Table/verification1.oncoKB.maf`, not what the variant ID claims — that
 distinction is what legacy issue 19 was about.
@@ -59,12 +59,12 @@ distinction is what legacy issue 19 was about.
 | Gene | Variant ID | Reported change | Type | Why it is here |
 |---|---|---|---|---|
 | NRAS | `NRAS_Q61R` | p.Q61R | SNV |  |
-| NRAS | `NRAS_G12D` | *not yet annotated* | SNV | 14 treatments, levels 2/3A/4/R1, Dx2 + Px1 |
+| NRAS | `NRAS_G12D` | p.G12D | SNV | 14 treatments, levels 2/3A/4/R1, Dx2 + Px1 |
 | IDH1 | `IDH1_R132H` | p.R132H | SNV |  |
 | PIK3CA | `PIK3CA_E545K` | p.E545K | SNV |  |
 | PIK3CA | `PIK3CA_H1047R` | p.H1047R | SNV |  |
-| PDGFRA | `PDGFRA_D842V` | *not yet annotated* | SNV | LEVEL_1 avapritinib and LEVEL_R1 |
-| KIT | `KIT_D816V` | *not yet annotated* | SNV | LEVEL_R2, Dx2, Px1, 17 citations |
+| PDGFRA | `PDGFRA_D842V` | p.D842V | SNV | LEVEL_1 avapritinib and LEVEL_R1 |
+| KIT | `KIT_D816V` | p.D816V | SNV | LEVEL_R2, Dx2, Px1, 17 citations |
 | EGFR | `EGFR_del19` | p.E746_A750del | Indel |  |
 | EGFR | `EGFR_T790M` | p.T790M | SNV |  |
 | EGFR | `EGFR_L858R` | p.L858R | SNV |  |
@@ -73,22 +73,38 @@ distinction is what legacy issue 19 was about.
 | CDKN2A | `MantaDEL:CDKN2A_DEL` | — | CNA |  |
 | GNAQ | `GNAQ_Q209L` | p.Q209L | SNV |  |
 | PTEN | `PTEN_R130stop` | p.R130* | SNV |  |
-| KRAS | `KRAS_Q61H` | *not yet annotated* | SNV | 15 treatments, levels 1/2/3A/4/R1, Dx2 |
+| KRAS | `KRAS_Q61H` | p.Q61H | SNV | 15 treatments, levels 1/2/3A/4/R1, Dx2 |
 | KRAS | `KRAS_G13D` | p.G13D | SNV |  |
 | KRAS | `KRAS_G12D` | p.G12D | SNV |  |
 | KRAS | `KRAS_G12C` | p.G12C | SNV |  |
 | CDK4 | `MantaDUP:CDK4_AMP` | — | CNA |  |
 | BRCA2 | `BRCA2_L3101R` | p.L3101R | SNV |  |
 | DICER1 | `DICER1_E1705K` | p.E1705K | SNV |  |
-| IDH2 | `IDH2_R140Q` | *not yet annotated* | SNV | Dx2 + Px2; 2 diagnostic and 3 prognostic implications |
-| CDH1 | `CDH1_R63*` | *not yet annotated* | SNV | the one variant found with `vus=True` — covers `ONCOKB_VUS` |
+| IDH2 | `IDH2_R140Q` | p.R140Q | SNV | Dx2 + Px2; 2 diagnostic and 3 prognostic implications |
+| CDH1 | `CDH1_R63*` | p.R63* | SNV | the one variant found with `vus=True` — covers `ONCOKB_VUS` |
 | TP53 | `TP53_R248W` | p.R248W | SNV |  |
 | TP53 | `TP53_R175H` | p.R175H | SNV |  |
 | ERBB2 | `MantaDUP:ERBB2_AMP` | — | CNA |  |
 | ERBB2 | `ERBB2_S310F` | p.S310F | SNV |  |
-| STK11 | `STK11_F354L` | *not yet annotated* | SNV | `ONCOGENIC` = Likely Neutral, a value nothing else exercises |
+| STK11 | `STK11_F354L` | p.F354L | SNV | `ONCOGENIC` = Likely Neutral, a value nothing else exercises |
+| MLH1 | `MLH1_V384D` | p.V384D | SNV | `ONCOGENIC` = Inconclusive, a value nothing else exercises |
+| TERT | `TERT_C228T` | — (5'Flank) | SNV | promoter hotspot; non-coding, so there is no protein change to report |
+| TERT | `TERT_C228A` | — (5'Flank) | SNV | the second allele at the same promoter position |
+| TERT | `TERT_C250T` | — (5'Flank) | SNV | the other TERT promoter hotspot |
+| NPM1 | `NPM1_W288fs` | p.W288Cfs*12 | Indel | frameshift insertion |
+| MET | `MET_ex14_skip` | c.3028+3A>G | SNV | intronic; fills `INTRON` and is one of the first records here to exercise SpliceAI |
+| BRAF | `BRAF_MNV` | p.V600D | MNV | two adjacent bases in one record (`c.1799_1800delinsAC`) |
+| ABL1 | `ABL1_T315I` | p.T315I | SNV | `ONCOGENIC` = Resistance, a value nothing else exercises |
+| BRCA2 | `BRCA2_S1982fs` | p.S1982Rfs*22 | Indel | frameshift deletion |
+| TP53 | `TP53_splice_don` | c.782+1G>A | SNV | splice donor, intron 7/10 |
+| TP53 | `TP53_Y220C` | p.Y220C | SNV | nine prognostic implications |
+| TP53 | `TP53_splice_acc` | c.376-1G>A | SNV | splice acceptor, intron 4/10 |
+| TP53 | `TP53_T125T` | p.T125= | SNV | synonymous, but VEP calls it `Splice_Region` |
+| ERBB2 | `ERBB2_ins` | p.Y772_A775dup | Indel | in-frame insertion |
+| ASXL1 | `ASXL1_G646fs` | p.G646Wfs*12 | Indel | frameshift insertion |
+| BTK | `BTK_C481S` | p.C481S | SNV | `ONCOGENIC` = Resistance; ibrutinib resistance |
 
-Seven were added to close gaps the field coverage report had identified: variants carrying
+Seven of them were added to close gaps the field coverage report had identified: variants carrying
 many OncoKB treatment levels, diagnostic and prognostic implications, and `ONCOGENIC` values
 no other record produces. Each was confirmed three ways before being added — the REF against
 the GRCh38 FASTA, and OncoKB's `byGenomicChange` endpoint returning the intended alteration.
@@ -180,8 +196,23 @@ Fields not verified (require local plugin databases unavailable via REST API):
 ## Usage
 
 ```bash
-# Build and run the pipeline first (something like)
-docker run --rm -v /path/to/SMART/tests/verification1:/data -v /path/to/SMART/tests/verification1/output:/output -v /Volumes/ExternalSSD/refs:/refs:ro monkiky/smart:1.0.0 "$ONCOKB_TOKEN" --transcripts-file /data/verification1_transcripts.txt --ref-dir /refs --config /data/Config.yaml --no-liftover --keep-tmp --input-dir /data --keep-tables
+# Run the pipeline first. This is the invocation tests/run_all_verifications.sh uses;
+# the easier route is to let that script do it:
+#   bash tests/run_all_verifications.sh --only verification1 --refs /path/to/refs
+docker run --rm \
+    -v /path/to/SMART/tests/verification1:/data \
+    -v /path/to/SMART/tests/verification1/output:/results \
+    -v /path/to/refs:/refs:ro \
+    monkiky/smart:2.1.2 \
+    "$ONCOKB_TOKEN" \
+    --transcripts-file /data/verification1_transcripts.txt \
+    --config /data/Config.yaml \
+    --ref-dir /refs \
+    --output-dir /results \
+    --input-dir /data \
+    --no-liftover \
+    --keep-tmp \
+    --keep-tables
 
 # Run both verification modules
 python3 tests/verification1/verify.py \
@@ -1044,10 +1075,19 @@ Fields NOT checked (require local databases/plugins not available via REST API):
   gnomAD*, ClinVar*, SpliceAI*, REVEL, LOEUF, CancerHotspots*
 ```
 
-Of the 425 described columns, that leaves **219 verified here** — OncoKB (506 of the checks in
-the committed `results.tsv`), VEP (239), CIViC (60), COSMIC (6) and CADD (2) — and 151 reached
-by no check at all, plus 55 that come from the input VCF or are computed by SMART and have no
-external source to compare against.
+Of the 433 described columns, **47 distinct columns** are verified here against the sources' own
+APIs. That is the number to quote. A run makes far more individual checks than that — the latest
+one records 1,509, split OncoKB 897, VEP 509, CIViC 95, COSMIC 6, CADD 2 — because each column is
+checked once per variant, so the check count moves with the size of the cohort and the breadth of
+evidence returned while the column count does not.
+
+An earlier version of this sentence said **219 verified here**, with a per-module split to match.
+It was wrong, and wrong in the direction that flatters the suite: 219 was a count of source
+attributions in `Config.yaml`, not of anything verified, and it overstated API coverage by 4.7x.
+The remaining columns are reached by [`tests/verify_local_sources.py`](../verify_local_sources.py),
+which compares another 148 against the reference files on disk, or come from the input VCF, are
+computed by SMART, or have no external source to compare against. See
+[what the tests do not cover](../README.md#what-the-tests-do-not-cover) for the full accounting.
 
 Those 151 are now covered by [`tests/verify_local_sources.py`](../verify_local_sources.py),
 which looks each variant up in the file the pipeline annotated from instead of calling an API,
@@ -1070,6 +1110,6 @@ so the two can be concatenated.
 `results.tsv` must **not** be read with `comment="#"`. pandas honours a comment character
 anywhere in a line, and real annotation values contain `#` — ClinVar's `CLNVI` holds
 `UniProtKB:P01111#VAR_006847` — so the row is truncated there and every later column comes back
-empty. On the output MAF that discards 895 of 1,035 columns on any row carrying a `#`, which is
-16 of the 22 rows here. `verify.py` counts the leading metadata lines and passes `skiprows`
+empty. On the output MAF that discards up to 641 of the 1,167 columns on any row carrying a `#`,
+which is 30 of the 45 rows here. `verify.py` counts the leading metadata lines and passes `skiprows`
 instead; see [legacy issue 4](../../docs/legacy_issues.md#4).

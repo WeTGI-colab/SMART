@@ -93,16 +93,25 @@ class TestTheRequiredArgumentsMatch:
         assert "--output-dir" in block, (
             "the run aborts without it, so it belongs in the Required block")
 
-    def test_ref_dir_is_listed_as_required(self, readme):
+    @staticmethod
+    def required_block(readme):
+        """The Required list, from its heading to the Options heading that ends it.
+
+        This was a fixed 600-character window, which is a count of prose rather than a
+        boundary: adding one option to the list pushed the end of it out of range and
+        failed a test about content that had not changed.
+        """
         i = readme.index("Required:")
-        assert "--ref-dir" in readme[i:i + 600]
+        j = readme.find("Options:", i)
+        return readme[i:j if j != -1 else i + 2000]
+
+    def test_ref_dir_is_listed_as_required(self, readme):
+        assert "--ref-dir" in self.required_block(readme)
 
     def test_the_conditional_ones_are_marked_conditional(self, readme):
         """The token and the transcript list are required only without --vep-only
         (entrypoint.sh checks them inside that branch), so listing them flatly as
         required overstates what a VEP-only run needs."""
-        i = readme.index("Required:")
-        block = readme[i:i + 600]
-        assert "vep-only" in block, (
+        assert "vep-only" in self.required_block(readme), (
             "say which of these are conditional, or a --vep-only user is told to supply "
             "a token they do not need")

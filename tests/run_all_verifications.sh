@@ -15,7 +15,9 @@
 #   --image IMAGE    Docker image to use (default: monkiky/smart:latest)
 #   --refs  DIR      Reference directory   (default: /Volumes/ExternalSSD/refs)
 #   --only  NAME     Run only one suite: unit | verification1 | verification3 | verification4 |
-#                    verification5 | verification6 | localsources
+#                    verification5 | verification6 | verification7 | localsources
+#                    (verification2 is the multi-caller compatibility check and has no
+#                     automated verifier; run tests/verification2/run_verification2.sh)
 #                    (unit and verification5 need no Docker image, refs, or token;
 #                     localsources needs --refs and verification1's output, but no Docker
 #                     and no token except for its gnomAD module, which calls the VEP API)
@@ -38,6 +40,19 @@ while [[ $# -gt 0 ]]; do
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
 done
+
+# Say so here when the reference directory is not there. Without this the run reaches
+# `docker run -v "$REFS_DIR":/refs:ro`, Docker silently creates an empty directory for a
+# mount source that does not exist, and the failure arrives several minutes later from
+# inside the container as "Required resource not found" -- naming a file rather than the
+# directory that is missing. The default below is one machine's external drive and will be
+# wrong for everyone else, so this is the common case, not the rare one.
+if [[ "$ONLY" != "unit" && "$ONLY" != "verification5" && ! -d "$REFS_DIR" ]]; then
+    echo "ERROR: reference directory not found: $REFS_DIR"
+    echo "       Pass --refs /path/to/refs (or set REFS_DIR). The default is a path on the"
+    echo "       machine this suite was written on and will not exist on yours."
+    exit 2
+fi
 
 # unit and verification5 are pure-Python suites that need no token; only require
 # the token when a Docker-based suite will actually run.

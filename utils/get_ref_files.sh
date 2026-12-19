@@ -354,30 +354,30 @@ else
   fi
   echo "[RUN] Converting REVEL CSV → tab-separated + bgzip: $REVEL_CSV"
 
-  # Add chr prefix, convert commas to tabs, sort by chrom+pos, bgzip
+  # Build the file exactly as REVEL.pm documents it (see the plugin's own header,
+  # "for GRCh38"). Five details matter, and getting any of them wrong stops VEP dead:
+  #   - the position column is 3 (grch38_pos), not 2 (hg19_pos). The file name says
+  #     grch38, so indexing column 2 hands VEP GRCh37 coordinates under a GRCh38 name.
+  #   - the sort key must be the same column you index, or tabix builds a bad index.
+  #   - rows whose grch38_pos is "." never lifted over; they break the numeric sort.
+  #   - contig names stay as REVEL ships them (1, not chr1). The plugin probes with
+  #     "tabix -fh FILE 1:1-1" and VEP looks up $vf->{chr}, both unprefixed.
+  #   - the header must keep its leading '#'. The plugin reads it with "tabix -fh" and
+  #     discards every line that does not start with '#', then dies with
+  #     "Could not read headers" if none did. --skip-lines hides it completely.
   # Handle both plain .csv and .csv.gz inputs
   if [[ "$REVEL_CSV" == *.gz ]]; then
     gzip -dc "$REVEL_CSV"
   else
     cat "$REVEL_CSV"
   fi \
-    | awk 'NR==1{
-        n=split($0,a,",");
-        printf "%s", a[1];
-        for(i=2;i<=n;i++) printf "\t%s", a[i];
-        printf "\n"; next
-      } {
-        n=split($0,a,",");
-        chrom = (a[1] ~ /^chr/) ? a[1] : "chr"a[1];
-        printf "%s", chrom;
-        for(i=2;i<=n;i++) printf "\t%s", a[i];
-        printf "\n"
-      }' \
-    | (read header; echo "$header"; sort -k1,1 -k2,2n) \
+    | tr ',' '\t' \
+    | awk -F'\t' 'NR==1{ print "#" $0; next } $3 != "." { print }' \
+    | (read -r header; echo "$header"; sort -k1,1 -k3,3n) \
     | $BGZIP > "$REVEL_TSV"
 
-  echo "[RUN] Indexing REVEL with tabix..."
-  $TABIX -s 1 -b 2 -e 2 --skip-lines 1 "$REVEL_TSV"
+  echo "[RUN] Indexing REVEL with tabix (column 3 = grch38_pos)..."
+  $TABIX -f -s 1 -b 3 -e 3 "$REVEL_TSV"
   echo "[OK] REVEL ready: $REVEL_TSV"
 
   # Clean up extracted CSV to save space
@@ -394,10 +394,10 @@ if [[ -f "$REVEL_TSV" ]]; then
     mv "${REVEL_TSV}.tmp" "$REVEL_TSV"
     echo "[OK] REVEL recompressed with bgzip."
   fi
-  # Create index if missing
+  # Create index if missing. Column 3 is grch38_pos — see the note on the build above.
   if [[ ! -f "${REVEL_TSV}.tbi" ]]; then
     echo "[RUN] REVEL .tbi missing — indexing..."
-    $TABIX -s 1 -b 2 -e 2 --skip-lines 1 "$REVEL_TSV"
+    $TABIX -f -s 1 -b 3 -e 3 "$REVEL_TSV"
     echo "[OK] REVEL index created."
   fi
 fi
@@ -552,7 +552,11 @@ log_step "[STEP 8] VEP cache (homo_sapiens merged, GRCh38)"
 # The merged cache includes SIFT and PolyPhen precomputed scores in addition
 # to transcript and regulation data. It is larger (~25 GB) but required for
 # full annotation. Use this on servers where disk space is available.
-VEP_CACHE_DIR="${REF_ROOT}/homo_sapiens"
+# vep runs with --merged and looks for homo_sapiens_merged/ under --dir, which is also
+# what the merged tarball extracts to and what entrypoint.sh checks for in REQUIRED_PATHS.
+# This read homo_sapiens/ -- a directory the merged tarball never creates -- so on a fresh
+# install the skip below could not fire and the 15 GB download repeated on every run.
+VEP_CACHE_DIR="${REF_ROOT}/homo_sapiens_merged"
 
 VEP_CACHE_TAR="${REF_ROOT}/homo_sapiens_merged_vep_114_GRCh38.tar.gz"
 VEP_CACHE_URL="https://ftp.ensembl.org/pub/release-114/variation/indexed_vep_cache/homo_sapiens_merged_vep_114_GRCh38.tar.gz"
@@ -681,7 +685,7 @@ fi
 cat > "$CONFIG_FILE" <<EOF
 # --------------------------------------------------
 # Clinical Genomics Pipeline configuration
-# Generated automatically by install_references.sh
+# Generated automatically by get_ref_files.sh
 # --------------------------------------------------
 #
 # Installed by : $(whoami)
@@ -692,7 +696,8 @@ cat > "$CONFIG_FILE" <<EOF
 INSTALL_DATE="${INSTALL_DATE}"
 REF_ROOT="$(realpath "$REF_ROOT")"
 
-REF_GENOME="\${REF_ROOT}/reference/hg38.fa"
+# STEP 2 writes the genome into liftover/ alongside the chain, not into reference/.
+REF_GENOME="\${REF_ROOT}/liftover/hg38.fa"
 REF_GENOME_VERSION="${REFERENCE_VERSION}"
 
 CHAIN_FILE="\${REF_ROOT}/liftover/hg19ToHg38.over.chain"
@@ -706,7 +711,10 @@ CIVIC_VCF="\${REF_ROOT}/CIVIC/civic_grch38.vcf.gz"
 CIVIC_VCF_INDEX="\${REF_ROOT}/CIVIC/civic_grch38.vcf.gz.tbi"
 CIVIC_VERSION="${CIVIC_VERSION}"
 
-REVEL_FILE="\${REF_ROOT}/REVEL/revel_all_chromosomes.zip"
+# The zip is the download; the file the pipeline reads is the tabixed TSV built from it.
+REVEL_SOURCE_ZIP="\${REF_ROOT}/REVEL/revel_all_chromosomes.zip"
+REVEL_FILE="\${REF_ROOT}/REVEL/new_tabbed_revel_grch38.tsv.gz"
+REVEL_FILE_INDEX="\${REF_ROOT}/REVEL/new_tabbed_revel_grch38.tsv.gz.tbi"
 REVEL_VERSION="${REVEL_VERSION}"
 
 SPLICEAI_SNV="\${REF_ROOT}/SpliceAI/spliceai_scores.raw.snv.hg38.vcf.gz"
@@ -717,7 +725,7 @@ LOEUF_FILE="\${REF_ROOT}/gnomAD_constraints/loeuf_dataset_grch38.tsv.gz"
 LOEUF_FILE_INDEX="\${REF_ROOT}/gnomAD_constraints/loeuf_dataset_grch38.tsv.gz.tbi"
 LOEUF_VERSION="${LOEUF_VERSION}"
 
-VEP_CACHE_DIR="\${REF_ROOT}/homo_sapiens"
+VEP_CACHE_DIR="\${REF_ROOT}/homo_sapiens_merged"
 VEP_CACHE_VERSION="${VEP_CACHE_VERSION}"
 
 VEP_PLUGINS_DIR="\${REF_ROOT}/Plugins"
@@ -789,6 +797,18 @@ if [[ $VERIFY_RC -ne 0 ]]; then
   exit "$VERIFY_RC"
 fi
 echo " If a step failed, re-run this script — completed steps will be skipped."
+echo ""
+echo " NOT INSTALLED BY THIS SCRIPT"
+echo " ----------------------------"
+echo " SpliceAI's GENCODE annotation table:"
+echo "   \$REF_DIR/SpliceAI-lookup/references_files/annotations/gencode.v43.annotation.txt.gz"
+echo " SMART's default SpliceAI mode is 'compute', which builds each score against the"
+echo " transcript the report names, and it needs that table. Without it the run stops at"
+echo " startup with a message naming the file. It is about 10 MB and comes from a"
+echo " SpliceAI-lookup deployment bundle, or is built from the GENCODE v43 GTF with that"
+echo " project's convert_gencode_gtf_to_spliceai_annotation_input_file.py. See"
+echo " docs/spliceai_local.md. If you would rather not obtain it, run SMART with"
+echo " --spliceai lookup and the precomputed tables instead."
 echo "================================================================================"
 
 

@@ -475,7 +475,7 @@ fields:
     tier: 2
   LOEUF:
     description: 'Loss-of-function observed/expected upper bound fraction. Per transcript,
-      not per gene: of the 14,247 genes with more than one transcript in the dataset,
+      not per gene: of the 14,247 genes with at least two transcripts carrying a value,
       93 per cent carry a different LOEUF on different transcripts, so the VEP plugin
       is run with match_by=transcript. Covers autosomes only, because the gnomAD v4.1
       release in use publishes no chrX or chrY constraint, so no value is reported for

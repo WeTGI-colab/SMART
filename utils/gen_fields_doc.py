@@ -40,6 +40,19 @@ import sys
 import yaml
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
+
+def _cohort_size():
+    """Records in the verification1 fixture, counted rather than remembered.
+
+    This page said "22 variants" for the whole of 2.x, against a cohort of 45.
+    """
+    vcf = os.path.join(ROOT, "tests", "verification1", "verification1.vcf")
+    try:
+        with open(vcf, encoding="utf-8") as fh:
+            return sum(1 for line in fh if line.strip() and not line.startswith("#"))
+    except OSError:
+        return "45"
 CONFIG = os.path.join(ROOT, "Config.yaml")
 OUT = os.path.join(ROOT, "docs", "fields.md")
 SCRIPT = "utils/gen_fields_doc.py"
@@ -333,8 +346,8 @@ def render(cfg, config_name="Config.yaml", script_name=SCRIPT):
     w("</div>")
     w("")
     w("&#128200; **[View example output →](example-output.html)**")
-    w("Browse all three output files from the Verification 1 test run (22 variants, 1 sample)")
-    w("as interactive, searchable tables with colour-coded OncoKB levels.")
+    w(f"Browse all four output files from the Verification 1 test run ({_cohort_size()} variants,")
+    w("1 sample) as interactive, searchable tables with colour-coded OncoKB levels.")
     w("")
 
     # --- Counts -----------------------------------------------------------------------

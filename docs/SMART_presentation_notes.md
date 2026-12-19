@@ -1,6 +1,11 @@
 # SMART — Technical Presentation Notes
 ## Step-by-step walkthrough of what the pipeline does
 
+> Written for a talk in May 2026 and brought back into line with the code in December 2026.
+> It is a walkthrough, not a reference: for the authoritative account of any step see
+> [`SMART_pipeline_metadata.md`](SMART_pipeline_metadata.md), and for the fields
+> [`fields.md`](fields.md).
+
 ---
 
 ## 0. Startup & environment check
@@ -22,7 +27,7 @@
 
 ---
 
-## Step 1 — PASS filtering (`bcftools` / `awk`)
+## Step 1 — PASS filtering (one `awk` expression on column 7)
 
 - Reads the raw VCF (may contain thousands of variants including low-quality calls)
 - Keeps only variants where the `FILTER` column is exactly `PASS`
@@ -45,6 +50,18 @@
   fields in the output
 - Skipped with `--no-liftover` if input is already GRCh38 (e.g. DRAGEN TSO500 output)
 - Variant count recorded: PASS → Lifted
+
+---
+
+## Step 2b — Reference check (`check_reference.py`)
+
+- Every REF allele in the VCF is compared against the reference genome it claims to be on,
+  read through the FASTA's `.fai`
+- Catches strand flips, off-by-one coordinates and a VCF built on the wrong assembly —
+  the failures that otherwise surface as a silently wrong consequence
+- Runs on the file VEP is about to read, so it checks the coordinates actually annotated
+- Stops the run by default; `--ref-check warn` reduces it to a warning
+- See [`reference_check.md`](reference_check.md)
 
 ---
 
@@ -142,6 +159,7 @@ Runs once after all samples are processed. Performs:
 | `Final_result_tier1.maf` | Downstream tools / bioinformatics | All non-dropped columns, standard MAF format |
 | `Final_result_tier2.tsv` | Bioinformaticians | Selected fields, two-row header (names + metadata) |
 | `Final_result_tier3.tsv` | Clinical scientists | Clinically relevant fields, two-row header |
+| `Final_result_tier4.tsv` / `.json` | Clinical scientists | **Under development and validation.** SVIG-UK oncogenicity classification, kept in its own file: final class and score, one column per code (O1–O11, B1–B7) with the strength applied, the evidence behind each code that fired, and the codes removed by the combination rules. Every row is an automated suggestion marked for confirmation by a clinical scientist |
 
 ---
 

@@ -78,7 +78,7 @@ or through the suite:
 
 ```bash
 bash tests/run_all_verifications.sh --only verification7 \
-    --image monkiky/smart:2.1.1 --refs /path/to/refs
+    --image monkiky/smart:2.1.2 --refs /path/to/refs
 ```
 
 It needs the reference directory and a live OncoKB token, because the point is the real API's

@@ -19,7 +19,7 @@ Both are produced by [`utils/get_oncokb_transcripts.py`](../utils/get_oncokb_tra
 | `TSO500_transcript_list_explained.md` | Notes explaining how the TSO500 transcript list was compiled. |
 
 ## SVIG-UK classification resources
-Used by the Tier 4 oncogenicity classifier, [`scripts/svig_uk_classifier.py`](../scripts/svig_uk_classifier.py). Each has a command-line override, so a laboratory can substitute its own table; the paths below are the defaults.
+Used by the Tier 4 oncogenicity classifier, [`scripts/svig_uk_classifier.py`](../scripts/svig_uk_classifier.py), which is under development and validation. Each has a command-line override, so a laboratory can substitute its own table; the paths below are the defaults.
 
 | File | Description |
 |------|-------------|

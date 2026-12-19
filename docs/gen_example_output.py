@@ -12,6 +12,8 @@ BASE    = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T3_PATH = os.path.join(BASE, 'tests/verification1/output/output/Final_result_tier3.tsv')
 T2_PATH = os.path.join(BASE, 'tests/verification1/output/output/Final_result_tier2.tsv')
 T1_PATH = os.path.join(BASE, 'tests/verification1/output/output/Final_result_tier1.maf')
+T4_PATH = os.path.join(BASE, 'tests/verification1/output/output/Final_result_tier4.tsv')
+PROV    = os.path.join(BASE, 'tests/verification1/output/logs/run_provenance.txt')
 OUT     = os.path.join(BASE, 'docs/example-output.html')
 
 # ── Data loading ───────────────────────────────────────────────────────────────
@@ -45,6 +47,54 @@ def load_tier(path):
 t3_comments, t3h, t3_meta, t3d = load_tier(T3_PATH)
 t2_comments, t2h, t2_meta, t2d = load_tier(T2_PATH)
 t1_comments, t1h, t1_meta, t1d = load_tier(T1_PATH)
+t4_comments, t4h, t4_meta, t4d = load_tier(T4_PATH)
+
+
+# ---- Facts about the run, read from the run itself -----------------------------
+# Nothing on this page is typed in by hand. Every count, version and gene name below
+# comes out of the files the pipeline wrote, so regenerating after a change cannot
+# leave a stale claim behind -- which is exactly how this page once ended up
+# advertising v0.2.0 and a GNAQ hotspot annotated as synonymous.
+def provenance(label, default='unknown'):
+    try:
+        with open(PROV, encoding='utf-8') as f:
+            for line in f:
+                if line.strip().startswith(label):
+                    return line.split(':', 1)[1].strip()
+    except OSError:
+        pass
+    return default
+
+SMART_VER = next((c.split()[1] for c in t1_comments
+                  if c.startswith('#SMART_VERSION') and len(c.split()) > 1), 'unknown')
+VEP_VER      = provenance('VEP:')
+ONCOKB_DATA  = provenance('OncoKB data:')
+
+_i1 = {h: i for i, h in enumerate(t1h)}
+def _col(row, name):
+    i = _i1.get(name)
+    return row[i] if i is not None and i < len(row) else ''
+
+GENES    = sorted({_col(r, 'Hugo_Symbol') for r in t1d if r} - {''})
+SAMPLES  = sorted({_col(r, 'Tumor_Sample_Barcode') for r in t1d if r} - {''})
+VTYPES   = {}
+for _r in t1d:
+    if _r:
+        VTYPES[_col(_r, 'Variant_Type')] = VTYPES.get(_col(_r, 'Variant_Type'), 0) + 1
+VTYPE_TXT = ', '.join(f'{v}&nbsp;{k}' for k, v in sorted(VTYPES.items(), key=lambda kv: -kv[1]) if k)
+
+# Tier 4's verdict spread, for the classification tab.
+_i4 = {h: i for i, h in enumerate(t4h)}
+_cls_col = _i4.get('SVIG_UK_CLASS')
+CLASSES = {}
+if _cls_col is not None:
+    for _r in t4d:
+        if _r and _cls_col < len(_r) and _r[_cls_col]:
+            CLASSES[_r[_cls_col]] = CLASSES.get(_r[_cls_col], 0) + 1
+_CLS_ORDER = ['Oncogenic', 'Likely Oncogenic', 'VUS', 'Likely Benign', 'Benign', 'Inconclusive']
+CLASS_TXT = ', '.join(
+    f'{CLASSES[c]}&nbsp;{c}' for c in _CLS_ORDER if c in CLASSES
+) or 'not classified in this run'
 
 # ── Column ordering: core first, extended after ────────────────────────────────
 t3_set   = set(t3h)
@@ -168,6 +218,9 @@ def build_table(tbl_id, headers, meta, data, comments=None):
 tbl_t3 = build_table('tbl-t3', t3h,   t3_meta,   t3d,   t3_comments)
 tbl_t2 = build_table('tbl-t2', t2h_r, t2_meta_r, t2d_r, t2_comments)
 tbl_t1 = build_table('tbl-t1', t1h_r, t1_meta_r, t1d_r, t1_comments)
+tbl_t4 = build_table('tbl-t4', t4h,   t4_meta,   t4d,   t4_comments)
+
+GENE_LIST = ', '.join(GENES[:-1]) + ' and ' + GENES[-1] if len(GENES) > 1 else (GENES[0] if GENES else 'none')
 
 # ── Approximate height of col-names row for sticky positioning ─────────────────
 # padding 6px top+bottom + ~17px line-height ≈ 29 px; use 32 for safety
@@ -291,9 +344,10 @@ PAGE = f"""<!DOCTYPE html>
 <header>
   <h1>SMART &mdash; Example Output</h1>
   <p class="sub">
-    Verification&nbsp;1 &nbsp;&middot;&nbsp; 22&nbsp;annotated variants &nbsp;&middot;&nbsp;
-    1&nbsp;tumour sample (TUMOR) &nbsp;&middot;&nbsp; SMART&nbsp;v0.2.0 &nbsp;&middot;&nbsp;
-    OncoKB&nbsp;v7.6 &nbsp;&middot;&nbsp; VEP&nbsp;114.0 &nbsp;&middot;&nbsp; GRCh38
+    Verification&nbsp;1 &nbsp;&middot;&nbsp; {len(t1d)}&nbsp;annotated variants &nbsp;&middot;&nbsp;
+    {len(SAMPLES)}&nbsp;tumour sample ({', '.join(SAMPLES)}) &nbsp;&middot;&nbsp;
+    SMART&nbsp;v{SMART_VER} &nbsp;&middot;&nbsp;
+    OncoKB&nbsp;data&nbsp;{ONCOKB_DATA} &nbsp;&middot;&nbsp; VEP&nbsp;{VEP_VER} &nbsp;&middot;&nbsp; GRCh38
     &nbsp;|&nbsp;
     <a href="./">&larr; Field reference</a> &nbsp;&middot;&nbsp;
     <a href="https://github.com/WeTGI-colab/SMART">GitHub &nearr;</a>
@@ -303,11 +357,13 @@ PAGE = f"""<!DOCTYPE html>
 <div class="container">
 
   <div class="info-box">
-    <strong>About this dataset:</strong> Verification&nbsp;1 contains 18 curated synthetic variants
-    (14&nbsp;SNV/indel &plus; 4&nbsp;CNA) covering NRAS, IDH1, PIK3CA, EGFR, BRAF, GNAQ, PTEN,
-    KRAS, BRCA2, DICER1, TP53, ERBB2, MET, CDKN2A&nbsp;(&times;2&nbsp;isoforms), and CDK4.
-    The CDKN2A deletion appears as two rows &mdash; one per isoform (p16/INK4a &amp; p14ARF).
-    Tables match the actual file format: Tier&nbsp;2 and Tier&nbsp;3 show both header rows
+    <strong>About this dataset:</strong> Verification&nbsp;1 is a hand-built cohort of
+    {len(t1d)}&nbsp;variants ({VTYPE_TXT}) across {len(GENES)}&nbsp;genes, assembled so that every
+    annotation on this page can be checked against the source that produced it. Each REF allele
+    was confirmed against the GRCh38 FASTA and each variant against OncoKB's
+    <code>byGenomicChange</code> endpoint, so these are real coordinates and real evidence, not
+    invented records. The genes are {GENE_LIST}.
+    Tables match the actual file format: Tiers&nbsp;2,&nbsp;3 and&nbsp;4 show both header rows
     (field&nbsp;names&nbsp;+ source&nbsp;metadata); Tier&nbsp;1 shows the
     <code>#SMART_VERSION</code> comment line and MAF column headers.
     Click any column name to sort &uarr;&darr;. Use the search box to filter rows.
@@ -322,6 +378,10 @@ PAGE = f"""<!DOCTYPE html>
     </button>
     <button class="tab-btn" onclick="showTab('t1',this)">
       Tier&nbsp;1 &mdash; Full&nbsp;MAF <span class="badge">{len(t1h)}&nbsp;cols &middot; {len(t1d)}&nbsp;rows</span>
+    </button>
+    <button class="tab-btn" onclick="showTab('t4',this)">
+      Tier&nbsp;4 &mdash; SVIG-UK <span class="badge">{len(t4h)}&nbsp;cols &middot; {len(t4d)}&nbsp;rows</span>
+      <span class="badge" style="background:#fff3cd;color:#856404">under development</span>
     </button>
   </div>
 
@@ -383,6 +443,29 @@ PAGE = f"""<!DOCTYPE html>
     {tbl_t1}
   </div>
 
+  <!-- -- Tier 4 -- -->
+  <div id="panel-t4" class="panel">
+    <p class="panel-desc">
+      <strong>File: <code>Final_result_tier4.tsv</code></strong> &mdash;
+      <strong>under development and validation.</strong> Unlike the three annotation tiers, this
+      classification has not been validated against an independent expert classification at this
+      version: read a verdict here as a starting point for review, not as a result.
+      SVIG-UK oncogenicity classification, kept in its own file rather than bolted onto the
+      annotation. {len(t4h)}&nbsp;columns, one row per Tier&nbsp;1 row. Each row carries the
+      final class and score, one column per SVIG-UK code (O1&ndash;O11, B1&ndash;B7) with the
+      strength and points applied, the evidence behind every code that fired, and the codes
+      removed by the combination rules &mdash; so the verdict can be read back to the evidence
+      that produced it. In this run: {CLASS_TXT}. Every row is marked
+      <code>SVIG_UK_REVIEW_STATUS</code>: an automated suggestion, to be confirmed by a clinical
+      scientist. A structured copy is written to <code>Final_result_tier4.json</code>.
+    </p>
+    <div class="controls">
+      <input class="search-box" type="text" placeholder="Search all fields&hellip;"
+             oninput="filterRows('tbl-t4',this.value)">
+    </div>
+    {tbl_t4}
+  </div>
+
 </div>
 
 <footer>
@@ -393,7 +476,7 @@ PAGE = f"""<!DOCTYPE html>
 </footer>
 
 <script>
-var extOn = {{t2:false, t1:false}};
+var extOn = {{t2:false, t1:false, t4:false}};
 
 function showTab(id, btn) {{
   document.querySelectorAll('.panel').forEach(function(p){{p.classList.remove('active')}});
@@ -448,3 +531,5 @@ print(f'Written: {OUT}  ({size_kb} KB)')
 print(f'T3: {len(t3h)} cols x {len(t3d)} rows  meta={"yes" if t3_meta else "no"}  comment={t3_comments}')
 print(f'T2: {len(t2h)} cols x {len(t2d)} rows  meta={"yes" if t2_meta else "no"}  core_visible={t2_core}')
 print(f'T1: {len(t1h)} cols x {len(t1d)} rows  meta={"yes" if t1_meta else "no"}  core_visible={t1_core}  comment={t1_comments}')
+print(f'T4: {len(t4h)} cols x {len(t4d)} rows  meta={"yes" if t4_meta else "no"}  classes={CLASSES}')
+print(f'Run: SMART v{SMART_VER}, VEP {VEP_VER}, OncoKB data {ONCOKB_DATA}, {len(GENES)} genes')

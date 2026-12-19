@@ -38,6 +38,56 @@ def check(results: list, name: str, status: str, detail: str = ""):
     print(f"  [{marker}] {name}{suffix}")
 
 
+# Cells that hold a list. OncoKB returns these as a set and serialises it in whatever order
+# the response came back in, which is not stable between two concurrent queries for the same
+# variant -- so two parallel workers can receive the same evidence written out differently.
+# What this suite exists to prove is that parallel processing changes no result; it was also,
+# accidentally, asserting that a remote API orders its JSON arrays deterministically, which it
+# does not promise and does not do. Splitting on these makes the check about the evidence.
+LIST_SEPARATORS = (",", ";", "|")
+
+
+def _same_but_for_order(a: str, b: str) -> bool:
+    """True when two cells hold the same members in a different order."""
+    if a == b:
+        return True
+    for sep in LIST_SEPARATORS:
+        if sep in a or sep in b:
+            if sorted(x.strip() for x in a.split(sep)) == sorted(x.strip() for x in b.split(sep)):
+                return True
+    return False
+
+
+def compare_rows(ref_rows: list[str], other_rows: list[str], columns: list[str]):
+    """Compare two MAFs cell by cell.
+
+    Returns (real_differences, order_only_columns). A row that differs only because a list
+    cell is in another order is not a difference in the result; anything else is.
+    """
+    real, order_only = [], set()
+    for n, (a, b) in enumerate(zip(ref_rows, other_rows)):
+        if a == b:
+            continue
+        acells, bcells = a.split("\t"), b.split("\t")
+        if len(acells) != len(bcells):
+            real.append((n, "<column count>", a, b))
+            continue
+        for i, (x, y) in enumerate(zip(acells, bcells)):
+            if x == y:
+                continue
+            name = columns[i] if i < len(columns) else f"column {i}"
+            if _same_but_for_order(x, y):
+                order_only.add(name)
+            else:
+                real.append((n, name, x, y))
+    return real, order_only
+
+
+def maf_columns(maf_path: Path) -> list[str]:
+    lines = maf_path.read_text().splitlines()
+    return next(l for l in lines if not l.startswith("#")).split("\t")
+
+
 def maf_rows_without_sample_col(maf_path: Path) -> list[str]:
     """Return data rows with Tumor_Sample_Barcode column blanked out."""
     lines = maf_path.read_text().splitlines()
@@ -159,23 +209,32 @@ def main():
         reference_sample = samples_with_mafs[0]
         ref_rows = maf_rows_without_sample_col(maf_paths[reference_sample])
 
+        columns = maf_columns(maf_paths[reference_sample])
+
         all_identical = True
         for sample in samples_with_mafs[1:]:
             other_rows = maf_rows_without_sample_col(maf_paths[sample])
+            name = f"maf_identical:{reference_sample}_vs_{sample}"
+            row_diff = abs(len(ref_rows) - len(other_rows))
             if ref_rows == other_rows:
-                check(results, f"maf_identical:{reference_sample}_vs_{sample}",
-                      "PASS", f"{len(ref_rows)} data rows match")
+                check(results, name, "PASS", f"{len(ref_rows)} data rows match byte for byte")
+                continue
+
+            real, order_only = compare_rows(ref_rows, other_rows, columns)
+            if not real and row_diff == 0:
+                # Same evidence, written out in another order. Reported, not failed: see
+                # the note on LIST_SEPARATORS above.
+                check(results, name, "PASS",
+                      f"{len(ref_rows)} data rows match; "
+                      f"{len(order_only)} list column(s) in a different order "
+                      f"({', '.join(sorted(order_only))}) -- same members, and OncoKB does "
+                      f"not order its JSON arrays deterministically")
             else:
-                diff_count = sum(
-                    1 for a, b in zip(ref_rows, other_rows) if a != b
-                )
-                row_diff = abs(len(ref_rows) - len(other_rows))
-                detail = (
-                    f"{diff_count} differing rows, "
-                    f"{row_diff} row count difference"
-                )
-                check(results, f"maf_identical:{reference_sample}_vs_{sample}",
-                      "FAIL", detail)
+                where = "; ".join(f"row {r} {c}: {x[:40]!r} vs {y[:40]!r}"
+                                  for r, c, x, y in real[:3])
+                detail = (f"{len(real)} differing cell(s), "
+                          f"{row_diff} row count difference. {where}")
+                check(results, name, "FAIL", detail)
                 failed = True
                 all_identical = False
 

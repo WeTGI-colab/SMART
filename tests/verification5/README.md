@@ -1,8 +1,8 @@
 # Verification 5 — unit tests
 
 Pure-Python unit tests over the pipeline's logic. **No Docker, no OncoKB token and no reference
-files are needed** — the suite runs in any standard Python environment in about a second, which
-is what makes it the layer to run on every change.
+files are needed** — the suite runs in any standard Python environment in about fifteen
+seconds, which is what makes it the layer to run on every change.
 
 ```bash
 python3 -m pytest tests/ -q                      # from the repository root
@@ -25,9 +25,15 @@ See [`tests/README.md`](../README.md) for how this fits with the other layers.
 | `verify_local_sources.py` | the comparison logic: contig naming, list separators, rounding tolerance, flags against numbers, and the GENIE recomputation |
 | `verify_reference_files.py` | the reference-integrity check: the fused-header defect found in the lab's CIViC VCF, the bootstrapping hazard (a manifest generated from a corrupt directory must not bless it), truncation and error-page stubs, plain gzip where bgzip is required, stale and mismatched indexes, `.fai` consistency, required versus optional sources, and the exit statuses `entrypoint.sh` switches on |
 
-Per file: `test_svig_uk_classifier` 211, `test_oncokb` 70, `test_annotation_flags` 63, `test_verify_local_sources` 60, `test_post_analysis` 48, `test_vcf2table` 43, `test_check_reference` 42, `test_vcf_metadata` 28, `test_vep_only_mode` 27, `test_multi_transcript` 20, `test_oncokb_maf_query` 8, `test_build_dbnsfp` 7, `test_genie_annotation` 5.
+The ten largest files, which between them hold just over half the suite: `test_svig_uk_classifier`
+211, `test_verify_local_sources` 129, `test_no_sensitive_data` 100, `test_post_analysis` 83,
+`test_oncokb` 70, `test_annotation_flags` 63, `test_vcf2table` 50, `test_docs_name_real_things` 49,
+`test_verify_reference_files` 49, `test_docs_claims` 47. There are 37 files in all; for the rest,
+run `python3 -m pytest tests/verification5 --collect-only -q`. (An earlier version of this list
+read as exhaustive, named thirteen files summing to 746, and included `test_multi_transcript`,
+which lives in `tests/` rather than here.)
 
-**1,183 tests, all passing.** Real variants from the verification1 dataset (NRAS Q61R, IDH1 R132H, PIK3CA E545K/H1047R, BRAF V600E, TP53 R175H/R248W, EGFR exon 19 deletion) are used as parametrised ground-truth cases.
+**1,334 tests: 1,332 pass, one skipped, one expected failure.** `python3 -m pytest tests/` adds `tests/test_multi_transcript.py` for 1,354 in all. Real variants from the verification1 dataset (NRAS Q61R, IDH1 R132H, PIK3CA E545K/H1047R, BRAF V600E, TP53 R175H/R248W, EGFR exon 19 deletion) are used as parametrised ground-truth cases.
 
 ## Code coverage
 

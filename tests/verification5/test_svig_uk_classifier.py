@@ -1443,3 +1443,47 @@ class TestShippedFunctionalAssayTable:
         for protein in ("R175H", "R273H", "R248Q"):
             pct = res.functional_scores[("TP53_transactivation_median", protein)]
             assert pct < 25, f"{protein} measured at {pct}% of wild type"
+
+
+class TestTier4SaysItIsUnderDevelopment:
+    """Tier 4 is not a validated clinical output, and must say so on the data itself.
+
+    Documentation does not travel. A Tier 4 TSV or JSON that leaves this repository is
+    opened on its own, often by someone who did not read the README, and a column headed
+    SVIG_UK_CLASS reads as a result unless something beside it says otherwise. So the
+    caveat is asserted in four places a reader cannot separate from the verdict: the
+    status on every row, the provenance row behind the verdict column, the provenance
+    row behind the status column, and the head of the JSON.
+
+    If Tier 4 is ever validated, this class is the thing to delete, deliberately, in the
+    commit that records the validation.
+    """
+
+    MARK = "under development and validation"
+
+    def test_every_row_carries_it(self):
+        assert self.MARK in svig.REVIEW_STATUS.lower(), (
+            f"SVIG_UK_REVIEW_STATUS reads {svig.REVIEW_STATUS!r}, which does not say the "
+            f"classification is under development and validation")
+
+    @staticmethod
+    def meta():
+        """tier4_header returns (columns, metadata_row); pair them up."""
+        columns, row = svig.tier4_header("2.1.2")
+        return dict(zip(columns, row))
+
+    def test_the_verdict_column_says_it_in_its_own_provenance(self):
+        assert self.MARK in self.meta()["SVIG_UK_CLASS"].lower(), (
+            "the metadata row behind SVIG_UK_CLASS does not mark it as under development")
+
+    def test_the_status_column_says_it_too(self):
+        assert self.MARK in self.meta()["SVIG_UK_REVIEW_STATUS"].lower()
+
+    def test_the_classifier_is_named_as_under_development_on_every_column(self):
+        """The source half of `description | source | version`, on every Tier 4 column the
+        classifier owns -- not just the ones whose description mentions it."""
+        meta = self.meta()
+        owned = [c for c, v in meta.items() if "SVIG-UK classifier" in v]
+        assert len(owned) > 20, f"only {len(owned)} columns name the classifier as their source"
+        unmarked = sorted(c for c in owned if self.MARK not in meta[c].lower())
+        assert not unmarked, f"these Tier 4 columns do not say it: {unmarked}"

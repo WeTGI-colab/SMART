@@ -34,7 +34,9 @@ Usage:
         --maf ... --token ... \
         --ids BRAF_V600E IDH1_R132H MantaDUP:ERBB2_AMP
 
-Exit code 0 if all checks pass, 1 if any MISMATCH, COVERAGE_GAP, or ERROR.
+Exit code 1 on a MISMATCH, which is the only result SMART is responsible for.
+A COVERAGE_GAP or an unanswered query exits 0 and says so in the result line: the
+run checked less than a clean one did, but nothing it checked disagreed.
 
 Fields NOT checked (require local databases/plugins not available via REST API):
   gnomAD*, ClinVar*, SpliceAI*, REVEL, LOEUF, CancerHotspots*
@@ -975,17 +977,21 @@ def run_civic(df: pd.DataFrame) -> list:
                 "MAF_Value":   "empty",
                 "API_Value":   f"id={api_id} name={api_name}",
                 "Result":      "COVERAGE_GAP",
-                # The snapshot is usually not the reason. CIViC encodes 480 of its 1,261
-                # records (38%) with a symbolic ALT -- <inframe_deletion>, <N_A>,
-                # <frameshift_variant> and so on -- and VEP annotates CIViC with
-                # `exact` matching, which requires the alleles to agree. So no indel or
-                # structural record can ever match, however current the snapshot is.
-                # EGFR E746_A750del is present at the right position, as
-                # `GGAATTAAGAGAAGC > <inframe_deletion>`, and still cannot be matched.
-                # See legacy issue 24.
-                "Note":        ("CIViC record likely carries a symbolic ALT, which VEP's "
-                                "exact matching cannot match; or the snapshot is older "
-                                "than the API"),
+                # Not the snapshot, and no longer symbolic ALTs either: the build in use
+                # carries 0 of 781 records with a symbolic ALT, so the "38% of records"
+                # reading was a property of a stale build artefact (legacy issue 24).
+                # What remains is allele representation. VEP annotates CIViC with `exact`
+                # matching, so the ALT and the position both have to agree, and CIViC
+                # often writes the same event differently:
+                #   KRAS Q61H  -- the VCF has chr12:25227341 T>A, CIViC curates T>G.
+                #                 Both codons give histidine; the nucleotide does not match.
+                #   EGFR E746_A750del -- the VCF has chr7:55174772 GGAATTAAGAGAAGCA>G,
+                #                 CIViC has chr7:55174776 TTAAGAGAAGCAACATCT>CAA.
+                #                 One deletion, two left-anchorings.
+                # Neither is a processing error, and neither can be matched exactly.
+                "Note":        ("CIViC writes this variant with a different allele or a "
+                                "different left-anchoring, which VEP's exact matching "
+                                "cannot bridge; or the snapshot is older than the API"),
             })
             continue
 

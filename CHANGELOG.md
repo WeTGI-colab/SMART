@@ -15,13 +15,188 @@ what that run did differently from the last published image.
 
 ## [unreleased]
 
-Documentation only — no pipeline behaviour changes. Noted here rather than folded into 2.1.1
-because the `monkiky/smart:2.1.1` image was already built and pushed when these landed, and one
-of them touches the `Dockerfile`. A rebuild of 2.1.1 from this tree would therefore differ by one
-comment from the published image. That is the drift [legacy issue
-32](docs/legacy_issues.md#32) is about, so it is recorded rather than left to be discovered.
+Nothing yet.
+
+## [2.1.2] — 2026-12-19
+
+Defects in the reference installer and in `entrypoint.sh`, and a documentation sweep that came
+out of reviewing this tree against the manuscript. No annotation rule changed: nothing here
+alters how a variant is annotated or classified, and a 2.1.2 run of verification1 reproduces
+2.1.1's figures exactly — 1,535 checks, 1,525 PASS, 7 coverage gaps, 3 skips. What did change is
+what happens around the annotation: a run that should have failed now fails, and one that should
+have continued now continues.
+
+### Changed — Tier 4 is labelled as under development and validation
+
+The SVIG-UK classification is the newest part of SMART and the least settled: the annotation
+beneath it is verified column by column against the sources that produced it, but the
+classification itself has not been validated against an independent expert classification at
+this version. That is now stated on the data rather than only in the documentation, because a
+Tier 4 file is read on its own and a column headed `SVIG_UK_CLASS` reads as a result unless
+something beside it says otherwise.
+
+- `SVIG_UK_REVIEW_STATUS`, on every row, now reads "UNDER DEVELOPMENT AND VALIDATION -
+  automated suggestion, review and confirmation by a clinical scientist required".
+- The provenance row names the classifier as "SMART SVIG-UK classifier v2.3 (under development
+  and validation)", so the caveat is in the `source` half of all 49 Tier 4 columns, and the
+  descriptions of `SVIG_UK_CLASS` and `SVIG_UK_REVIEW_STATUS` say it in full.
+- `Final_result_tier4.json` opens with `"status": "UNDER DEVELOPMENT AND VALIDATION"` as its
+  first key, before any verdict.
+- Said in the README's Intended use section, on the classifier's own heading, in the output
+  tier tables, on `--tumour-type` and `--no-classification`, in the pipeline metadata document,
+  on the published example page, and in the reference-list and utility documentation.
+- Four tests hold it there, including one that checks every column the classifier claims as its
+  source carries the mark. If Tier 4 is ever validated, that class is the thing to delete, in
+  the commit that records the validation.
+
+No verdict changed: the 45 variants of verification1 classify identically before and after
+(29 Oncogenic, 5 Likely Oncogenic, 10 VUS, 1 Benign).
 
 ### Fixed
+
+- **`utils/get_ref_files.sh` built a REVEL file VEP cannot read.** The script indexed
+  `new_tabbed_revel_grch38.tsv.gz` on column 2 — `hg19_pos` — while the pipeline queries it with
+  GRCh38 coordinates, and it diverged from the recipe `REVEL.pm` documents in four further ways:
+  it sorted on the same wrong column, kept rows whose `grch38_pos` is `.`, added a `chr` prefix
+  REVEL does not ship and VEP does not ask for, and wrote the header without its leading `#`.
+
+  The last one is the fatal one. The plugin reads the header with `tabix -fh FILE 1:1-1` and keeps
+  only lines starting with `#`; under `--skip-lines 1` that command returns nothing at all, so the
+  plugin dies with `Could not read headers` before VEP annotates anything. REVEL has therefore
+  never worked for anyone who built their references with this script. It went unnoticed because
+  the laboratory's own REVEL file predates the script and is indexed correctly, so all 41 of
+  verification1's REVEL checks pass here.
+
+  The build now follows the plugin's own recipe, and the rebuilt pipeline reproduces the working
+  file's index layout exactly (`col_seq=1 col_beg=3 col_end=3 meta=# skip=0`). REVEL feeds SVIG-UK
+  code O5, so a missing score changes a classification.
+
+- **A sample with no variants left after filtering killed the run, silently.** The nine variant
+  counts in `entrypoint.sh` are `grep -vc`, which exits 1 when it counts nothing. Under
+  `set -euo pipefail` the assignment inherited that status and `process_sample` died at the very
+  end — after VEP, OncoKB and MafAnnotator had already run — printing only
+  `ERROR: Sample 'X' failed`. `README.md` promised the opposite: "will process these without
+  error but the sample will show 0 counts". A zero is now reported as a zero.
+
+- **`docs/example-output.html`, the page the README links to as "browse the full output", was a
+  pre-1.0 run showing a known defect.** It was generated at `#SMART_VERSION 0.2.0`, from the
+  22-record fixture that predates the REF-allele corrections, and never regenerated — so the GNAQ
+  Q209L row carried its alleles the wrong way round, reported codons `cAa/cAa` (no change at all)
+  and a `Silent` consequence. That is exactly the failure [legacy issue
+  19](docs/legacy_issues.md#19) records as fixed: a reader following the README's own link saw
+  SMART mis-annotating a hotspot.
+
+  `docs/gen_example_output.py` now reads every count, version and gene name out of the output
+  files and the run's provenance rather than carrying them in its source, and emits the Tier 4
+  classification alongside the other three tiers. The regenerated page reports 45 variants across
+  26 genes at v2.1.2, and GNAQ Q209L as `T>A`, `cAa/cTa`, `Q/L`, `Missense_Mutation`. Four tests
+  now hold it there, including one that fails if the pre-correction codons reappear.
+
+- **The Quick Start produced no output.** It put the VCFs in `data/OriginalVcf/` and then ran with
+  `--input-dir /data`; the search is `-maxdepth 1`, so the run reported
+  `WARNING: No VCF files found` and stopped. `docker-compose.yml` had the matching problem plus no
+  `--output-dir`, which is mandatory, so `docker compose run` could not start at all.
+
+- **`--vep-only` was documented as not needing `--transcripts-file`, and aborted without one.**
+  SpliceAI runs inside the VEP step and defaults to `compute`, which builds its annotation from
+  that file, so the documented invocation — and the VEP-only run you get by supplying no token —
+  exited 2. The behaviour is deliberate and stays; the documentation now says so, and the error
+  message explains itself when it fires in VEP-only mode.
+
+- **verification4 failed intermittently on something the API does not promise.** The parallel
+  suite asserts that processing four identical samples at once produces identical output, and
+  it compared the MAFs byte for byte. OncoKB returns `ONCOKB_treatments` and the
+  `levelExcludedCancerTypes` fields as sets and serialises them in whatever order the response
+  arrived in, which is not stable between two concurrent queries for the same variant — so two
+  workers receive the same evidence written out differently and the run failed. Proven to be
+  ordering alone: every nested list sorted, the two rows are equal.
+
+  The comparison is now cell by cell, and a cell whose members match after sorting is reported
+  rather than failed, naming the columns. Anything else still fails. Checked against a
+  different treatment, a dropped treatment, a different verdict and a different VAF — all four
+  still fail, as they must; what the suite is for is proving that parallelism changes no
+  result, not that a remote API orders its JSON arrays deterministically.
+
+- **A rejected OncoKB token produced a complete run with every OncoKB column empty, and
+  exited 0.** Nothing checked the token before annotating: `entrypoint.sh` queried
+  `/api/v1/info`, which is public and answers 200 to anything, and 401/403 are not in
+  `oncokb2.0.py`'s `API_RETRY_STATUS`, so no layer treated a refusal as a failure. The run now
+  makes one authenticated call to `annotate/mutations/byProteinChange` — measured as the
+  endpoint that actually discriminates, 200 with a valid token and 401 without, where
+  `/utils/allCuratedGenes` returns 200 to a made-up one — and stops with an explanation if the
+  token is refused. An unreachable API is a warning, not a refusal.
+
+- **The reference installer re-downloaded the 15 GB VEP cache on every run.** `vep --merged`
+  reads `homo_sapiens_merged/`, which is what the merged tarball extracts to and what
+  `entrypoint.sh` checks for; `get_ref_files.sh` guarded on `homo_sapiens/`, a directory that
+  tarball never creates, so on a fresh install the skip could not fire. It also recorded that
+  wrong path in `pipeline_config.sh`, along with `reference/hg38.fa` for a genome written to
+  `liftover/hg38.fa` and the REVEL download zip in place of the tabixed TSV the pipeline reads.
+  All ten paths the config records now match what `entrypoint.sh` requires.
+
+- **`tests/verification1/README.md` still claimed "219 columns verified here".** `tests/README.md`
+  retracted that figure as a count of `Config.yaml` attributions that overstated API coverage by
+  4.7x, but the guard test scanned three named files and not this one — the suite's own README,
+  which is where a reader of the suite looks. The figure is now 47 distinct columns, with the
+  check count stated separately, and the guard scans everything tracked.
+
+### Changed
+
+- `entrypoint.sh --help` documents `--input-dir`, and its worked example now includes
+  `--output-dir`; as printed it previously exited 2.
+- `README.md`'s option reference adds `--config` and `--input-dir` under Required, and
+  `--ref-check`, `--spliceai`, `--spliceai-mask`, `--dbnsfp-transcript-match`, `--tumour-column`
+  and `--normal-column` under Options. All were parsed and none were listed.
+- **Traffic history no longer depends on one laptop.** `utils/collect_github_traffic.py` has
+  been keeping clone and view counts past GitHub's 14-day window since September, run weekly
+  by a launchd agent, into `~/Library/Application Support/smart-traffic/metrics` — outside
+  git, and therefore with no backup. Weekly collection also leaves only seven days of slack
+  against a fourteen-day window, and it had already slipped: the run of 14 December left the
+  record ending at 11 December, and 12–18 December, including a spike of 35 clones on the
+  15th, were recovered by hand on the 19th with four days to spare.
+
+  `.github/workflows/traffic.yml` runs the same script daily and commits each snapshot to a
+  `traffic-data` branch, so nothing depends on a machine being awake and the history is
+  versioned. The agent stays; both merge by date, so neither loses anything. 487 clones over
+  91 days are on record, and `utils/README.md` says how to seed the branch with them.
+- `utils/get_ref_files.sh` now says, where a user reads its output, that it does not install
+  SpliceAI's GENCODE annotation table — which `--spliceai compute`, the default, requires — and
+  where to get it or how to avoid needing it.
+- `tests/verification1/results.tsv` and `local_source_results.tsv` are now committed. Six
+  documents cited them by name as the evidence behind their figures while `.gitignore` excluded
+  them, so on a fresh clone nothing could be checked and the tests that assert those numbers
+  skipped. The output tree they come from stays ignored.
+
+### Corrected in the documentation
+
+Each of these was measured against this tree, not inferred:
+
+- The container contents table advertised the OncoKB Annotator as "Latest" when the `Dockerfile`
+  pins it to commit `77521cd2` — and pins it precisely because unpinned was the defect in [legacy
+  issue 32](docs/legacy_issues.md#32). It also listed "OncoKB 5.4", a version that exists nowhere,
+  and claimed the image ships the VEP plugins; `grep -i plugin Dockerfile` returns nothing, and
+  the `.pm` files are read from `REF_DIR/Plugins` at runtime.
+- `--tumor_mode filename` was documented as accepting `HNSC` and `SNUC`. The lookup is on the
+  whole hyphen-joined filename, so only `head-and-neck-squamous-cell-carcinoma-hnsc` and
+  `head-and-neck-snuc` match; `sample_HNSC.vcf.gz` falls through to `UNKNOWN`. The function's own
+  docstring already said so.
+- The Tier 1 floor was given as "roughly 800 columns". The narrowest run in the suite is 354
+  — verification2's Strelka file, where one variant survives the PASS filter. Across the
+  suite’s twelve pipeline runs the width spans 354–1,167.
+- The PASS filter was credited to "bcftools / awk" in two places. There is no bcftools in it: the
+  filter is one `awk` expression on column 7.
+- `docs/SMART_pipeline_metadata.md` reported OncoKB data v7.6 (09/30/2026) for a run whose own
+  provenance says v7.8 (11/25/2026).
+- `docs/SMART_presentation_notes.md` described the May 2026 pipeline: no reference check, no Tier
+  4, three output files. `docs/fields.md` and `docs/legacy_issues.md` carried figures from the
+  retired 22-record fixture. `tests/verification5/README.md` presented ten of its thirty-seven
+  test files as the full list.
+- Run commands in three test READMEs named images that were never published (`1.0.0`, `1.1.0`) or
+  omitted required flags. `utils/get_ref_files.sh` credited its output to a script that does not
+  exist.
+
+### Also fixed, carried over from the unreleased section 2.1.1 left open
+
 - **Every link to an issue of this repository returned 404.** `WeTGI-colab/SMART` has no issue
   tracker history: it was created on 26 October 2026 from a squashed commit, and the issues the
   code and docs refer to were written in a repository that is no longer reachable. 48 markdown

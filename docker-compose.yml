@@ -19,11 +19,16 @@ services:
     # Left side = your host paths (EDIT THESE)
     # Right side = container mount points (leave as-is)
     volumes:
-      # Your working directory with OriginalVcf/, transcripts list, etc.
+      # Your VCFs, transcript list and Config.yaml. The VCFs go directly in here,
+      # not in a subdirectory: SMART searches one level deep and no further.
       - ./data:/data
 
-      # Reference files directory on ExternalSSD
-      - /Volumes/ExternalSSD/refs:/refs:ro
+      # Where results are written. Without a mount here the output is lost when
+      # the container exits, which is why --output-dir is mandatory.
+      - ./results:/results
+
+      # Reference files directory
+      - /path/to/refs:/refs:ro
 
     # --- Command ---
     command: >
@@ -31,6 +36,8 @@ services:
       --transcripts-file /data/TSO500_transcripts_list.txt
       --ref-dir /refs
       --config /data/Config.yaml
+      --input-dir /data
+      --output-dir /results
       --keep-tmp
 
     # --- Resources (optional, adjust as needed) ---

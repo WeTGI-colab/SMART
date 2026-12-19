@@ -16,21 +16,41 @@ the OncoKB, VEP, CIViC, COSMIC or CADD API, or to the file on disk the pipeline 
 This is the layer that catches the quiet failures, and most of this year's real findings came
 from it.
 
+## Every number here is tied to a set of versions
+
+The counts in these documents — columns, checks, which fields come back populated — were
+measured against one specific set of versions: SMART 2.1.2, VEP 114.0, OncoKB data v7.8
+(25 November 2026), and the reference files each run lists in
+`output/logs/run_provenance.txt`. Change any one of them and the numbers move.
+
+Expect that, because the sources move on their own. OncoKB publishes new data most weeks,
+ClinVar weekly, CIViC nightly. A variant with three treatment implications last month can
+have four today, and a column that was always empty can start carrying values. That is the
+annotation sources doing their job, not a regression in SMART.
+
+So when you bump a version and the suite reports differences, read them before you fix
+anything. `verification5/test_documented_numbers.py` compares the documented figures against
+the current output on purpose, so a version change surfaces as a visible failure instead of a
+document that has quietly stopped being true. Re-measure, update the documents, and write down
+what changed and why. A laboratory running SMART under ISO 15189 has to validate or verify
+every change between versions in any case (UKAS LAB 60 Edition 1, §3.3.9).
+
+
 ## The layers
 
 | | Where | Needs | What it answers |
 |---|---|---|---|
-| Unit tests | `verification5/` | python3 + pytest | the logic, 1,183 tests in about fifteen seconds |
+| Unit tests | `verification5/` | python3 + pytest | the logic, 1,334 tests in about fifteen seconds |
 | Caller compatibility | `verification2/` | Docker, refs | four callers' VCF conventions (manual) |
 | Transcript choice | `verification3/` | Docker, refs, token | the whitelist changes the annotation and the OncoKB call |
 | Parallel jobs | `verification4/` | Docker, refs, token | `--jobs N` matches a sequential run |
 | API verification | `verification1/` | Docker, refs, token | **47 columns** against the sources' own APIs |
-| Source verification | `verify_local_sources.py` | refs | a further **146 columns**, against the files on disk |
+| Source verification | `verify_local_sources.py` | refs | a further **148 columns**, against the files on disk |
 | Variant presence | `verify_maf.py` | — | expected variants are in an output |
 
 ### What the API verification cohort covers
 
-`verification1` holds 35 records on 22 panel transcripts: 30 SNVs, one in-frame deletion and
+`verification1` holds 45 records on 26 panel transcripts: 35 SNVs, one MNV, five indels and
 four CNAs. Thirteen were added deliberately to cover what the suite's own field coverage report
 said was untested, rather than for being well known:
 
@@ -109,7 +129,7 @@ classifier alone, with their expectations taken from the guideline rather than f
 output, so that a wrong implementation cannot make the test agree with it.
 
 **Verification 1** asks OncoKB's API about this variant and compares field by field. The output
-says `ONCOKB_ONCOGENIC = Oncogenic`; the API must say the same, and 506 of the 813 committed
+says `ONCOKB_ONCOGENIC = Oncogenic`; the API must say the same, and 897 of the 1,535 committed
 checks are OncoKB fields like this one. It does the same against the VEP, CIViC, COSMIC and CADD
 APIs. It cannot check gnomAD, ClinVar, SpliceAI, REVEL, LOEUF or Cancer Hotspots, because those
 are annotated from local files and have no API — its own header says so.
@@ -171,22 +191,28 @@ substitution differs does not.
 
 Worth stating plainly, because it is where the gaps have been.
 
-Of the 427 described columns, **47** are verified against the sources' own APIs and **146** against
-the files on disk -- 193 distinct columns in all. The rest come from the input VCF, are computed by
+Of the 433 described columns, **47** are verified against the sources' own APIs and **148** against
+the files on disk -- 195 distinct columns in all. The rest come from the input VCF, are computed by
 SMART, or have no external source to compare against.
 
 An earlier version of this section said "219 ... against an API". 219 was a count of source
 attributions in Config.yaml, not of anything verified, and it overstated API coverage by 4.7x.
 The two figures above are counted from `verification1/results.tsv` and
 `verification1/local_source_results.tsv`, and a test now checks them against those files.
-Within the 146:
+Within the 148:
 
 - **GENIE** is not compared but **recomputed** — its columns are aggregates. The O4 match columns
   are deliberately left as invariants only: reproducing the matching rules would be
   reimplementing the classifier, and a verifier running the pipeline's own logic would agree with
   it by construction and prove nothing.
 - **Indels** are skipped by several modules, because matching them against a source needs the
-  same left-alignment the pipeline applies.
+  same left-alignment the pipeline applies. CADD is the exception: the MAF carries alleles
+  left-anchored in VCF style, which is the representation CADD's own indel table uses, so
+  insertions and deletions resolve there by the same exact match as substitutions.
+- **CADD** had no local check at all until this was written. It populates two delivered columns
+  from an 87 GB table and had two checks in the whole suite, both against the API verification,
+  while every other local source had dozens to thousands. It now contributes 82: 80 compared
+  against the two score tables and 2 skipped for the BRAF MNV, which is in neither.
 - **dbNSFP** returns multi-transcript values with no indication of which is ours, and its
   positional conservation scores are unreachable for non-missense variants. Both are
   [legacy issue 20](../docs/legacy_issues.md#20).
@@ -200,8 +226,8 @@ container-based suites exercise instead. `verification5/README` has the measurem
 **Never read a MAF or a results TSV with `comment="#"`.** pandas honours a comment character
 anywhere in a line, not only at its start, and real annotation values contain `#` — ClinVar's
 `CLNVI` holds `UniProtKB:P01111#VAR_006847`. The row is truncated there and every later column
-comes back empty. On verification1's output that silently discards **895 of 1,035 columns on 16
-of the 22 rows**. Count the leading metadata lines and pass `skiprows` instead:
+comes back empty. On verification1's output that silently discards **up to 641 of the 1,167 columns, on 30
+of the 45 rows**. Count the leading metadata lines and pass `skiprows` instead:
 
 ```python
 skip = 0
@@ -240,7 +266,7 @@ column: *did any variant, in any run, give it a value?* Those that never did mus
 | `structural` | no variant could fill it as the pipeline runs. Changing this means changing the pipeline — e.g. everything needing a tumour-type query ([#26](../docs/legacy_issues.md#26)) |
 | `cohort` | a variant would fill it and we have none. The reason names the kind of variant needed |
 
-On the current output: 1,148 columns, 106 never carry a value — 76 structural, 30 `cohort`.
+On the current output: 1,153 columns, 101 never carry a value — 76 structural, 25 `cohort`.
 The `cohort` half is printed on every run as a to-do list, and it is the answer to "what should
 we add next": a non-coding hotspot, a variant in a miRNA, one inside a regulatory motif, an
 upstream variant for `DISTANCE`, a ClinVar "included" variant, one with Dx1 evidence, a

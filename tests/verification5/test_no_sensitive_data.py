@@ -21,7 +21,7 @@ WHAT THESE TESTS ARE FOR
 A check with false positives gets switched off, and then the hole is open again with a
 green tick over it. So the test that matters most here is not that the forbidden shapes
 fire (`TestEveryForbiddenShapeIsCaught`); it is `TestTheRepositoryAsItStandsIsClean`, which runs the
-check over all 174 tracked files and demands silence. Three false positives were found that
+check over all 192 tracked files and demands silence. Three false positives were found that
 way while the check was being written, and each one is now a regression test in
 `TestTheFalsePositivesFoundWhileCalibrating`:
 
@@ -474,6 +474,140 @@ class TestTheRulesAreNarrowWhereTheyNeedToBe:
             assert name not in blob, "a finding printed a person's name"
             assert name.split()[1] not in blob, "a finding printed a surname"
         assert "A** L*****" in blob or "A**" in blob, "the evidence should still be legible"
+
+
+class TestTheVcfHeaderIsReadForProvenance:
+    """The header is where an identifier hides.
+
+    The sample column is the obvious place to look and `rule_cohort_sized_vcf` already
+    reads it. Nobody reads the `##` lines. A variant caller writes its own command line up
+    there, the command line names the input BAM, and the BAM is named after the sequencing
+    run and the specimen it came from. One committed fixture in this repository carried
+    exactly that, with the sample column tidy and the header untouched.
+
+    Every identifier below is invented. It has the shape of the real thing and is not one.
+    """
+
+    RUN_FOLDER = "251104_M00999_0042_000000000-AB1CD"
+    SPECIMEN = "W2599999-01"
+
+    def header(self, *extra, body=True):
+        """A small VCF: the two header lines a caller always writes, plus `extra`."""
+        lines = ["##fileformat=VCFv4.2", "##source=SomeCaller 1.0", *extra,
+                 "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO"]
+        if body:
+            lines.append("chr17\t7676088\t.\tG\tC\t.\tPASS\tDP=412")
+        return "\n".join(lines) + "\n"
+
+    def rules(self, text):
+        return [f.rule for f in check.rule_provenance_in_vcf_header("x.vcf", text)]
+
+    def test_a_sequencing_run_in_a_header_line_is_reported(self):
+        text = self.header(f"##reference=/mnt/runs/{self.RUN_FOLDER}/genome/hg38.fa")
+        assert self.rules(text) == ["run-id-in-vcf-header"]
+
+    def test_a_specimen_number_joined_by_an_underscore_is_reported(self):
+        """The case a `\\b` anchor silently misses, and the one that actually happened.
+
+        A specimen number does not arrive on its own. It arrives inside a BAM filename,
+        with an underscore on either side of it. An underscore is a word character, so
+        `\\bW2599999\\b` never fires there and the rule would have reported nothing at all.
+        The regex uses a lookbehind for that reason; this test is what holds it to it.
+        """
+        text = self.header(
+            f"##SomeCaller_cmdline=-b panel_{self.SPECIMEN}_S7.bam -g /mnt/refs/hg38")
+        assert self.rules(text) == ["specimen-id-in-vcf-header"]
+
+    def test_both_shapes_in_one_line_are_reported_separately(self):
+        text = self.header(
+            f"##SomeCaller_cmdline=-b /mnt/out/{self.RUN_FOLDER}/BAMs/x_{self.SPECIMEN}_S7.bam")
+        assert sorted(self.rules(text)) == ["run-id-in-vcf-header", "specimen-id-in-vcf-header"]
+
+    @pytest.mark.parametrize("placeholder", [
+        "000000_M00000_0000_000000000-00000",
+        "W0000000",
+        "W0000000-00",
+    ])
+    def test_an_all_zeros_placeholder_is_not_reported(self, placeholder):
+        """This repository redacts by zeroing the digits and keeping the shape -- the same
+        convention `is_placeholder_barcode` follows for sample names. A rule that fired on
+        a redacted name would punish the person who did the redacting."""
+        text = self.header(f"##SomeCaller_cmdline=-b panel_{placeholder}_S0.bam")
+        assert self.rules(text) == []
+
+    def test_a_line_below_the_header_is_not_scanned(self):
+        """The rule stops at the first line that is not a `##` line. A body row is read by
+        the column rules, which know what its fields mean; scanning a whole 8,922-record
+        VCF for these two shapes would cost more than it finds."""
+        lines = ["##fileformat=VCFv4.2",
+                 "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO",
+                 f"chr17\t7676088\t.\tG\tC\t.\tPASS\tSRC=panel_{self.SPECIMEN}_S7.bam"]
+        assert self.rules("\n".join(lines) + "\n") == []
+
+    def test_a_file_that_is_not_a_vcf_is_left_alone(self):
+        assert self.rules(f"some notes about panel_{self.SPECIMEN}_S7.bam\n") == []
+
+    def test_the_finding_does_not_reprint_the_identifier(self):
+        """A CI log is published. Saying which rule fired is the point; saying the run
+        number out loud would republish what the rule exists to keep out."""
+        text = self.header(f"##reference=/mnt/runs/{self.RUN_FOLDER}/hg38.fa")
+        blob = " ".join(f.detail for f in
+                        check.rule_provenance_in_vcf_header("x.vcf", text))
+        assert self.RUN_FOLDER not in blob
+        assert "M00999" not in blob
+        assert "2*****" in blob, "the evidence should still be legible"
+
+    @pytest.mark.parametrize("rel", [
+        "tests/verification2/FFG_GZ_T_24h-B_VS_WGS_IL_N_1.bwa.muTect2.subsample.vcf.gz",
+        "tests/verification2/FFG_GZ_T_24h-B_VS_WGS_IL_N_1.bwa.somaticSniper.subsample.vcf.gz",
+        "tests/verification2/FFG_GZ_T_24h-B_VS_WGS_IL_N_1.bwa.strelka.subsample.vcf.gz",
+    ])
+    def test_the_benchmark_vcfs_stay_clean(self, rel):
+        """The three SEQC2 subsamples carry the consortium's own directory paths and input
+        BAM names in their headers. Those are published, and the rule must not touch them:
+        it looks for two identifier shapes, not for absolute paths, because no rule can
+        tell a consortium's path from a local mount without an exception list.
+        """
+        path = os.path.join(ROOT, rel)
+        assert os.path.exists(path), f"{rel} has moved; this test needs the new path"
+        with open(path, "rb") as handle:
+            text = check.as_text(check.decompress(path, handle.read()))
+        assert "##fileformat=VCF" in text[:4096], "not read as a VCF; the test proves nothing"
+        assert check.rule_provenance_in_vcf_header(rel, text) == []
+
+    def test_the_rule_reaches_a_vcf_under_an_allowlisted_prefix(self):
+        """This is the whole point, and it did not hold at first. Every VCF in this
+        repository lives under tests/, which is allowlisted, and `check_file` used to
+        return before any content rule ran. The commit hook therefore could not have
+        caught the header that prompted this rule, at the only path where a VCF here
+        actually sits. `check_allowlisted_vcf` is the exception that closes it.
+        """
+        text = self.header(f"##reference=/mnt/runs/{self.RUN_FOLDER}/hg38.fa")
+        assert check.is_allowed("tests/verification2/anything.vcf")
+        inside = check.check_file("tests/verification2/anything.vcf", text.encode())
+        assert [f.rule for f in inside] == ["run-id-in-vcf-header"]
+        outside = check.check_file("anything.vcf", text.encode())
+        assert [f.rule for f in outside] == ["run-id-in-vcf-header"]
+
+    def test_the_allowlist_exception_is_only_this_one_rule(self):
+        """The exception is deliberately narrow. A fixture VCF with more records than any
+        hand-built fixture, under the consortium's own sample name, is exactly what the
+        three SEQC2 files under tests/ are, and reporting those on every run is how a
+        check stops being read. So the cohort-size and sample-name rules stay behind the
+        allowlist, and only the header rule comes through.
+        """
+        lines = ["##fileformat=VCFv4.2", "##source=SomeCaller 1.0",
+                 "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tNOT_A_PLACEHOLDER"]
+        lines += [f"chr1\t{1000 + i}\t.\tA\tG\t.\tPASS\tDP=30\tGT\t0/1"
+                  for i in range(check.FIXTURE_MAX_RECORDS + 50)]
+        text = "\n".join(lines) + "\n"
+
+        inside = check.check_file("tests/verification2/big.vcf", text.encode())
+        assert inside == [], f"the allowlist exception let more through: {inside}"
+
+        outside = {f.rule for f in check.check_file("big.vcf", text.encode())}
+        assert "cohort-sized-vcf" in outside, "the fixture does not trip the rule it should"
+        assert "real-sample-barcode" in outside
 
 
 class TestTheAllowlistEarnsItsPlace:

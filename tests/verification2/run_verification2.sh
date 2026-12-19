@@ -15,10 +15,12 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DATA_DIR="$SCRIPT_DIR"
 OUTPUT_DIR="$SCRIPT_DIR/output"
-REFS_DIR="/Volumes/ExternalSSD/refs"
+# Both of these are overridable from the environment, the same way run_all_verifications.sh
+# takes --refs and --image. The defaults are one machine's layout and go stale.
+REFS_DIR="${REFS_DIR:-/Volumes/ExternalSSD/refs}"
 CONFIG="$SCRIPT_DIR/Config.yaml"
 TRANSCRIPTS="$SCRIPT_DIR/verification2_transcripts.txt"
-IMAGE="monkiky/smart:1.1.0"
+IMAGE="${SMART_IMAGE:-monkiky/smart:2.1.2}"
 VERIFY_SCRIPT="$(dirname "$SCRIPT_DIR")/verify_maf.py"
 
 if [[ -z "${ONCOKB_TOKEN:-}" ]]; then

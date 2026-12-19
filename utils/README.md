@@ -266,7 +266,7 @@ SMART cannot ship the results: each one is built once from the user's own downlo
 with the rest of the reference data. **None of their outputs may be committed or
 redistributed** unless the section below says otherwise.
 
-The five SVIG-UK builders feed the Tier 4 oncogenicity classifier
+The five SVIG-UK builders feed the Tier 4 oncogenicity classifier, which is under development and validation,
 (`scripts/svig_uk_classifier.py`); without them the affected evidence codes are simply not
 awarded, so the classification is weaker rather than wrong.
 
@@ -509,6 +509,54 @@ it at least every 14 days, or days fall off the end and are lost. Daily rows
 (`traffic_clones.csv`, `traffic_views.csv`) are merged on the date, because a day is only
 final once it has passed; the snapshot files (`referrers.csv`, `paths.csv`, `totals.csv`)
 append.
+
+### Where it runs, and why in two places
+
+`metrics/` in this repository is a symlink to `~/Library/Application Support/smart-traffic/
+metrics`, outside git on purpose: macOS will not let a launchd agent read `~/Desktop` without
+Full Disk Access. Two things keep it filled:
+
+| | Schedule | Data lands in | Set up with |
+|---|---|---|---|
+| launchd agent, this laptop | Mondays 10:30 | `~/Library/Application Support/smart-traffic/metrics` | `bash utils/launchd/install.sh` |
+| GitHub Actions | daily 03:17 UTC | the `traffic-data` branch, under `metrics/` | `.github/workflows/traffic.yml` |
+
+The agent came first and works. The Actions job exists because the agent has two single
+points of failure, and both of them are the kind you discover afterwards:
+
+- **It needs this laptop awake on a Monday.** Weekly collection leaves seven days of slack
+  against a fourteen-day window. Miss two Mondays — a fortnight away over Christmas — and
+  days are gone. This has already happened on a small scale: the run of 14 December left the
+  record ending at 11 December, and 12–18 December, including a spike of 35 clones on the
+  15th, were recovered by hand on the 19th with four days to spare.
+- **The history has no backup.** Ninety-one days sat in Application Support and nowhere else.
+
+Running daily in the cloud fixes both: nothing depends on a machine being on, and every
+snapshot is a commit. Keep the agent as well — both merge by date, so whichever runs first
+wins and neither loses anything.
+
+**Seed the branch before relying on the cloud job.** Starting cold it can only see fourteen
+days back, so the history already on the laptop has to be put there once:
+
+```bash
+# from a clone of the repository, with metrics/ populated
+git checkout --orphan traffic-data
+git rm -rq --cached .
+mkdir -p metrics && cp -L /Users/you/Library/Application\ Support/smart-traffic/metrics/*.csv metrics/
+git add -f metrics
+git commit -m "Seed traffic history collected 2026-09-19 to date"
+git push -u origin traffic-data
+git checkout main
+```
+
+`cp -L` matters: `metrics` is a symlink, and copying it without `-L` copies the link.
+
+To read the history back without checking the branch out:
+
+```bash
+git fetch origin traffic-data
+git show origin/traffic-data:metrics/traffic_clones.csv
+```
 
 ## `gen_fields_doc.py` — generate the public field reference
 
