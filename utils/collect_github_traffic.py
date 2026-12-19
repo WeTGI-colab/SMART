@@ -14,7 +14,7 @@ Needs the `gh` CLI authenticated with push access to the repository (traffic end
 are not public). Run it at least every 14 days or days fall off the end and are lost.
 
 Files, under metrics/ by default:
-    traffic_clones.csv      date, clones, uniques
+    traffic_clones.csv      date, clones, uniques, repo
     traffic_views.csv       date, views, uniques
     referrers.csv           collected_on, referrer, views, uniques     (snapshot, 14-day window)
     paths.csv               collected_on, path, views, uniques         (snapshot, 14-day window)
@@ -91,18 +91,20 @@ def collect(out_dir, repo, docker):
     print(f"collecting {repo} on {today}")
 
     clones = gh(f"repos/{repo}/traffic/clones")
-    rows = [{"date": c["timestamp"][:10], "clones": c["count"], "uniques": c["uniques"]}
+    rows = [{"date": c["timestamp"][:10], "clones": c["count"], "uniques": c["uniques"],
+             "repo": repo}
             for c in clones.get("clones", [])]
     added, total = merge_daily(os.path.join(out_dir, "traffic_clones.csv"), rows,
-                               ["date", "clones", "uniques"])
+                               ["date", "clones", "uniques", "repo"])
     print(f"  clones: {clones.get('count')} in the last 14 days; "
           f"{added} new day(s), {total} day(s) on record")
 
     views = gh(f"repos/{repo}/traffic/views")
-    rows = [{"date": v["timestamp"][:10], "views": v["count"], "uniques": v["uniques"]}
+    rows = [{"date": v["timestamp"][:10], "views": v["count"], "uniques": v["uniques"],
+             "repo": repo}
             for v in views.get("views", [])]
     added, total = merge_daily(os.path.join(out_dir, "traffic_views.csv"), rows,
-                               ["date", "views", "uniques"])
+                               ["date", "views", "uniques", "repo"])
     print(f"  views:  {views.get('count')} in the last 14 days; "
           f"{added} new day(s), {total} day(s) on record")
 
