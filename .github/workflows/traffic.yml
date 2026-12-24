@@ -63,13 +63,24 @@ jobs:
             git checkout --quiet --orphan "$DATA_BRANCH"
           fi
 
+      # GITHUB_TOKEN cannot read /traffic/: GitHub answers 403 "Resource not
+      # accessible by integration" however the permissions block is written, so
+      # this needs a PAT. Without one the job used to fail every night and mail
+      # somebody about it, which is a worse way to say "no token" than saying it.
+      - name: Check there is a token that can read traffic
+        id: token
+        run: |
+          if [ -n "${{ secrets.TRAFFIC_TOKEN }}" ]; then
+            echo "have_token=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "have_token=no" >> "$GITHUB_OUTPUT"
+            echo "::warning::No TRAFFIC_TOKEN secret, so no snapshot today. The traffic API refuses the built-in job token (403). Add a PAT as TRAFFIC_TOKEN: fine-grained with Administration read and Contents read/write on this repository, or classic with the repo scope."
+          fi
+
       - name: Take the snapshot and merge it in
+        if: steps.token.outputs.have_token == 'yes'
         env:
-          # The collector shells out to `gh api`, which reads GH_TOKEN. The traffic
-          # endpoints need push access: if the job token is not enough in this
-          # repository's settings, add a PAT as the secret TRAFFIC_TOKEN -- fine-grained
-          # with "Administration: read", or classic with `repo`.
-          GH_TOKEN: ${{ secrets.TRAFFIC_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p data/metrics
@@ -78,9 +89,11 @@ jobs:
             --out data/metrics
 
       - name: Show what is on record now
+        if: steps.token.outputs.have_token == 'yes'
         run: python3 repo/utils/collect_github_traffic.py --summary --out data/metrics
 
       - name: Commit, but only when something moved
+        if: steps.token.outputs.have_token == 'yes'
         working-directory: data
         run: |
           set -euo pipefail
