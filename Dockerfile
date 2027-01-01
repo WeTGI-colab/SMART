@@ -130,8 +130,26 @@ RUN TF_PKG="tensorflow-cpu==2.15.*"; \
 # Moving the pin is a deliberate act: the annotator decides how every variant is queried
 # (see resolve_query_type_for_row, whose fallback to Genomic_Change legacy issue 32 turns on),
 # so a change there changes clinical output. Bump it with a measured run, not silently.
+#
+# The clone no longer comes from upstream, because upstream is gone. As of 1 January 2027
+# github.com/oncokb/oncokb-annotator returns 404 -- the repository, not the organisation,
+# which still resolves -- and with it went every commit this build depends on. No surviving
+# fork carries 77521cd: the nearest are from 2017 and April 2025, and the pin is dated
+# August 2026. The build was unreproducible from that moment, silently, because nothing
+# here failed until someone tried to rebuild.
+#
+# WeTGI-colab/oncokb-annotator is a preservation mirror, pushed from a complete non-shallow
+# clone recovered out of the published smart:2.1.2 image: 315 commits, 9 branches, 46 tags,
+# upstream history untouched. 77521cd is that project's tag v4.1.0. The licence is
+# AGPL-3.0, which is also why the mirror is public and separate from this MIT repository:
+# distributing an image containing this code carries an obligation to provide its source,
+# and with upstream gone the mirror is how that obligation is met.
+#
+# The pin assertion below is unchanged and still the real guard. A mirror cannot quietly
+# serve different code: the hash either matches or the build stops.
 ARG ONCOKB_ANNOTATOR_COMMIT=77521cd2fc568422d87d84b73c24ca65b670a8e4
-RUN git clone https://github.com/oncokb/oncokb-annotator.git /opt/oncokb-annotator && \
+ARG ONCOKB_ANNOTATOR_REPO=https://github.com/WeTGI-colab/oncokb-annotator.git
+RUN git clone "$ONCOKB_ANNOTATOR_REPO" /opt/oncokb-annotator && \
     git -C /opt/oncokb-annotator checkout --quiet "$ONCOKB_ANNOTATOR_COMMIT" && \
     [ "$(git -C /opt/oncokb-annotator rev-parse HEAD)" = "$ONCOKB_ANNOTATOR_COMMIT" ] && \
     echo "oncokb-annotator pinned at $ONCOKB_ANNOTATOR_COMMIT"

@@ -17,6 +17,32 @@ what that run did differently from the last published image.
 
 Nothing yet.
 
+### Fixed — the image could no longer be built from source
+
+Some time before 1 January 2027, `github.com/oncokb/oncokb-annotator` was removed from
+GitHub. The organisation is still there; the repository is not, and neither is the commit
+this image pins. No surviving fork on GitHub contains it -- the closest are from 2017 and
+April 2025, and the pin is dated August 2026 -- so from the day it went, `docker build`
+could not reproduce any published SMART image. Nothing failed to announce this. The last
+build that worked had already finished.
+
+The history survived inside `monkiky/smart:2.1.2`, which carries a complete non-shallow
+clone: 315 commits, 9 branches, 46 tags, original remote. It is now mirrored at
+[WeTGI-colab/oncokb-annotator](https://github.com/WeTGI-colab/oncokb-annotator), pushed
+from that clone with upstream history untouched, and the `Dockerfile` clones from there
+through a new `ARG ONCOKB_ANNOTATOR_REPO`. The pinned commit, `77521cd`, is that project's
+tag `v4.1.0`.
+
+The pin assertion is unchanged and is still what guarantees the code: a mirror cannot
+quietly serve something else, because the hash either matches or the build stops. The
+`sed` that removes the ASCII fold (legacy issue 27) also still runs, with its grep guards
+either side, and the mirror holds the unpatched upstream file it expects.
+
+The mirror is public and deliberately separate from this repository. The annotator is
+AGPL-3.0 and SMART is MIT; keeping them apart avoids mixing the two, and since upstream is
+gone, the mirror is also how the obligation to supply that component's source -- incurred
+by distributing an image that contains it -- is met.
+
 ## [2.1.2] — 2026-12-19
 
 Defects in the reference installer and in `entrypoint.sh`, and a documentation sweep that came
