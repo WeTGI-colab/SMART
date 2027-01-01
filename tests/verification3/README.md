@@ -77,10 +77,20 @@ oncogenic.
 
 The current run gives four changes, two rows each. Three of the four report a different
 protein change between transcripts -- TP53 `p.R175H` against `p.R43H`, EGFR `p.L858R` against
-`p.L813R`, FGFR1 `p.N546K` against `p.N577K` -- and all four return the same verdict and the
-same therapy level on both rows. FGFR1 is the mirror case: OncoKB curates it on
+`p.L813R`, FGFR1 `p.N546K` against `p.N577K`. FGFR1 is the mirror case: OncoKB curates it on
 NM_001174067, which is not MANE, so there it is the MANE accession that needs the genomic
 fallback. Preferring MANE is not what makes the knowledgebases agree with you.
+
+Three of the four still return the same verdict and the same therapy level on both rows. FGFR1
+stopped doing so in December 2026, and not because anything here changed: OncoKB's
+genomic-change endpoint now resolves this position to N542K, which is not curated, so the
+fallback the MANE accession depends on comes back `Unknown`. The curated evidence is keyed on
+N577K and no current transcript produces that numbering any more, so the genomic route cannot
+reach it. The affected fields are marked XFAIL in `verify.py`; the suite reports an XPASS and
+fails if it starts working again. [Issue 8](https://github.com/WeTGI-colab/SMART/issues/8).
+
+That this broke on its own, twelve days after the run that documented it, is the argument the
+cohort was assembled to make.
 
 Until 2.1.1 this run was not in the script. `output_AB/` existed, built by hand, and nothing
 regenerated or checked it, so the behaviour described here was evidenced by an artefact that

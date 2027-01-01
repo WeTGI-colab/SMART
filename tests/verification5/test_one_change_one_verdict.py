@@ -85,6 +85,13 @@ class TestTheVerdictDoesNotMoveWithTheTranscript:
                 f"{chrom}:{pos} returns therapy levels {levels} depending on the preferred "
                 f"transcript")
 
+    # Heads up when output_AB/ is regenerated: this test and
+    # test_oncogenicity_is_identical_across_transcripts read a MAF captured on 19 December
+    # 2026, and they pass because that file is fixed. Against OncoKB as it stands they would
+    # not. The genomic-change fallback the MANE row depends on now returns Unknown for FGFR1
+    # -- https://github.com/WeTGI-colab/SMART/issues/8 -- so regenerating the artefact will
+    # trip both. That is the external problem surfacing, not a regression in SMART; mark them
+    # the way verification3 marks the same failure rather than relaxing the assertion.
     def test_fgfr1_is_annotated_on_both_accessions_and_agrees(self):
         """The mirror case: OncoKB curates FGFR1 on the non-MANE accession."""
         _, data = rows()

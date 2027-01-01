@@ -141,10 +141,20 @@ EXPECTED = {
     # different protein position, N577K, which OncoKB classifies as Likely Oncogenic
     # LEVEL_4, while the MANE Select (NM_023110.3) gives the canonical N546K that OncoKB
     # does not classify under that name. In SMART 1.x the two runs therefore disagreed, and
-    # this entry was the illustration of that risk. Under 2.0 both resolve to the same
-    # genomic change and return the same evidence, so the disagreement is gone. The risk it
-    # illustrated has not gone: the protein position reported to a clinician still differs,
+    # this entry was the illustration of that risk. Under 2.0 both resolved to the same
+    # genomic change and returned the same evidence, so the disagreement went away. The risk
+    # it illustrated did not: the protein position reported to a clinician still differs,
     # and so does anything keyed on it.
+    #
+    # And in December 2026 the disagreement came back, from outside SMART. OncoKB's
+    # genomic-change endpoint now translates chr8:38417331 G>T to N542K rather than N577K,
+    # because ENST00000425967 -- the isoform OncoKB curates FGFR1 on -- no longer maps to
+    # NM_001174067 upstream. N542K is not curated, so the MANE Select run's fallback returns
+    # Unknown. No current transcript at this position produces Asn577Lys any more, so the
+    # genomic route cannot reach the curated evidence at all. The protein-change route still
+    # can, which is why only run A is affected. VEP is unchanged on 114.0 and 116.3.
+    # Marked XFAIL rather than updated to Unknown: an upstream outage is not the right
+    # answer to record. https://github.com/WeTGI-colab/SMART/issues/8
     "FGFR1_N546K": {
         "A": {
             "NM_Transcript":  "NM_023110",
@@ -159,6 +169,14 @@ EXPECTED = {
                 "oncogenic":             "Likely Oncogenic",
                 "highestSensitiveLevel": "LEVEL_4",
                 "mutationEffect":        "Likely Gain-of-function",
+            },
+            # Expected to fail while issue 8 lasts. Remove this and the suite goes back to
+            # demanding the evidence -- which is what should happen the day OncoKB re-keys
+            # the curation, and what an XPASS here is telling you.
+            "xfail": {
+                "fields": ("oncogenic", "highestSensitiveLevel", "mutationEffect"),
+                "note":   "issue 8: the genomic-change fallback resolves to N542K, which is "
+                          "not curated, so the evidence OncoKB holds for N577K is out of reach",
             },
         },
         "B": {
@@ -363,6 +381,7 @@ def run(args):
 
     all_results = []
     total_pass = total_mismatch = total_same = total_error = 0
+    total_xfail = total_xpass = 0
 
     print(f"\n{'#'*60}")
     print("VERIFICATION 3 — Transcript Prioritisation Impact")
@@ -584,11 +603,24 @@ def run(args):
                 maf_v    = maf_val(row, maf_col)
                 maf_norm = maf_v.lower() if maf_v else "none"
                 exp_norm = str(exp_val).lower() if exp_val is not None else "none"
-                status   = "PASS" if maf_norm == exp_norm else "MISMATCH"
-                icon     = "✓" if status == "PASS" else "✗"
-                print(f"    {icon} [{tx_id}] {field:<28} expected={str(exp_val)!r:<20} maf={maf_v!r}  [{status}]")
+                matched  = maf_norm == exp_norm
+                # A field listed under "xfail" is one a known external problem stops us from
+                # getting right. It still runs, and it still reports: XFAIL when it fails as
+                # expected, XPASS when it starts working again and the marker should go.
+                xf       = exp_run.get("xfail") or {}
+                if field in xf.get("fields", ()):
+                    status = "XPASS" if matched else "XFAIL"
+                else:
+                    status = "PASS" if matched else "MISMATCH"
+                icon     = "✓" if status in ("PASS", "XFAIL") else "✗"
+                suffix   = f"  ({xf['note']})" if status == "XFAIL" and xf.get("note") else ""
+                print(f"    {icon} [{tx_id}] {field:<28} expected={str(exp_val)!r:<20} maf={maf_v!r}  [{status}]{suffix}")
                 if status == "PASS":
                     total_pass += 1
+                elif status == "XFAIL":
+                    total_xfail += 1
+                elif status == "XPASS":
+                    total_xpass += 1
                 else:
                     total_mismatch += 1
                 all_results.append({
@@ -636,6 +668,10 @@ def run(args):
     print(f"  PASS / DIFFER:      {total_pass}  (correct — annotations differ between runs as expected, or match API)")
     print(f"  SAME (unexpected):  {total_same}  (transcript selection had no effect — investigate)")
     print(f"  MISMATCH:           {total_mismatch}  (pipeline annotation does not match Ensembl REST)")
+    if total_xfail:
+        print(f"  XFAIL:              {total_xfail}  (failed as expected — a known external problem)")
+    if total_xpass:
+        print(f"  XPASS:              {total_xpass}  (expected to fail and did not — the marker is stale)")
     print(f"  ERROR:              {total_error}")
     print(f"{'='*60}")
 
@@ -649,7 +685,15 @@ def run(args):
     # the whole run before verification4 and the local-source checks ever executed. They are
     # reported and written to results.tsv, but only a SAME or a MISMATCH is SMART's fault.
     # verification1 already treats its own API errors this way; this makes the two agree.
-    failed = total_same + total_mismatch
+    # An XPASS counts as a failure on purpose. It means a check we had written off started
+    # working, so the expectation in this file is now wrong and someone has to come and look.
+    # Letting it pass quietly is how a marker outlives the problem it was written for.
+    if total_xpass:
+        print(f"\n  {total_xpass} check(s) passed that were expected to fail. If OncoKB has re-keyed "
+              f"its FGFR1\n  curation, issue 8 is resolved: drop the \"xfail\" block from "
+              f"EXPECTATIONS[\"FGFR1_N546K\"][\"A\"]\n  so the suite demands the evidence again.")
+
+    failed = total_same + total_mismatch + total_xpass
     if failed:
         print("\nRESULT: FAILED")
         sys.exit(1)
