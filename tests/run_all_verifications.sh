@@ -280,8 +280,12 @@ if [[ -z "$ONLY" || "$ONLY" == "verification3" ]]; then
     echo " VERIFICATION 3: Transcript prioritisation impact"
     echo "================================================================"
 
+    # `|| true` because the failure count below comes from results.tsv, not from the
+    # script's exit status. Without it, under `set -e`, a failing verification3 took the
+    # whole suite down with it and verifications 4, 6 and 7 never ran -- so one known
+    # failure hid the state of everything after it.
     SMART_IMAGE="$IMAGE" REFS_DIR="$REFS_DIR" ONCOKB_TOKEN="$TOKEN" \
-        bash "$V3_DIR/run_verification3.sh"
+        bash "$V3_DIR/run_verification3.sh" || true
 
     failures=$(tail -n +2 "$V3_RESULTS" 2>/dev/null \
         | awk -F'\t' '$2 ~ /MISMATCH|ERROR|SAME/' | wc -l | tr -d ' ')
@@ -304,8 +308,9 @@ if [[ -z "$ONLY" || "$ONLY" == "verification4" ]]; then
     echo " VERIFICATION 4: Parallel processing (--jobs 2)"
     echo "================================================================"
 
+    # Same reason as verification3 above: the verdict is read from results.tsv.
     SMART_IMAGE="$IMAGE" REFS_DIR="$REFS_DIR" ONCOKB_TOKEN="$TOKEN" \
-        bash "$V4_DIR/run_verification4.sh"
+        bash "$V4_DIR/run_verification4.sh" || true
 
     failures=$(tail -n +2 "$V4_RESULTS" 2>/dev/null \
         | awk -F'\t' '$2 == "FAIL"' | wc -l | tr -d ' ')
