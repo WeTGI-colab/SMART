@@ -17,6 +17,13 @@ what that run did differently from the last published image.
 
 Nothing yet.
 
+## [2.1.3] — 2027-01-01
+
+A build fix and nothing else. No script, no configuration default and no reference
+resource changed, so 2.1.3 annotates exactly as 2.1.2 did and every figure measured on
+2.1.2 -- in `README.md`, `tests/README.md` and the manuscript -- still stands. Those
+figures keep naming 2.1.2 on purpose: that is the version they were measured on.
+
 ### Fixed — the image could no longer be built from source
 
 Some time before 1 January 2027, `github.com/oncokb/oncokb-annotator` was removed from
