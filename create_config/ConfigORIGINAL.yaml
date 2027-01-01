@@ -68,262 +68,262 @@ fields:
   HGVSp_Short:
     description: Short HGVS protein notation
     source: VEP
-    version: 114.2
+    version: 116.3
 
   HGVSp:
     description: HGVS protein notation
     source: VEP
-    version: 114.2
+    version: 116.3
 
   NM_Transcript:
     description: RefSeq NM transcript identifier
     source: VEP
-    version: 114.2
+    version: 116.3
 
   Allele:
     description: Alternate allele used in annotation
     source: VEP
-    version: 114.2
+    version: 116.3
 
   Consequence:
     description: Predicted variant consequence
     source: VEP
-    version: 114.2
+    version: 116.3
 
   IMPACT:
     description: Predicted functional impact
     source: VEP
-    version: 114.2
+    version: 116.3
 
   SYMBOL:
     description: Gene symbol
     source: VEP
-    version: 114.2
+    version: 116.3
 
   Gene:
     description: Ensembl gene ID
     source: VEP
-    version: 114.2
+    version: 116.3
 
   Feature_type:
     description: Feature type (Transcript, Regulatory, etc.)
     source: VEP
-    version: 114.2
+    version: 116.3
 
   Feature:
     description: Ensembl feature identifier
     source: VEP
-    version: 114.2
+    version: 116.3
 
   BIOTYPE:
     description: Transcript biotype
     source: VEP
-    version: 114.2
+    version: 116.3
 
   EXON:
     description: Exon number within transcript
     source: VEP
-    version: 114.2
+    version: 116.3
 
   INTRON:
     description: Intron number within transcript
     source: VEP
-    version: 114.2
+    version: 116.3
 
   HGVSc:
     description: HGVS coding DNA notation
     source: VEP
-    version: 114.2
+    version: 116.3
 
   cDNA_position:
     description: Position within cDNA
     source: VEP
-    version: 114.2
+    version: 116.3
 
   CDS_position:
     description: Position within CDS
     source: VEP
-    version: 114.2
+    version: 116.3
 
   Protein_position:
     description: Position within protein sequence
     source: VEP
-    version: 114.2
+    version: 116.3
 
   Amino_acids:
     description: Reference and alternate amino acids
     source: VEP
-    version: 114.2
+    version: 116.3
 
   Codons:
     description: Reference and alternate codons
     source: VEP
-    version: 114.2
+    version: 116.3
 
   Existing_variation:
     description: Known variant identifiers
     source: VEP
-    version: 114.2
+    version: 116.3
 
   DISTANCE:
     description: Distance to nearest gene or feature
     source: VEP
-    version: 114.2
+    version: 116.3
 
   STRAND:
     description: Genomic strand of feature
     source: VEP
-    version: 114.2
+    version: 116.3
 
   FLAGS:
     description: Annotation flags
     source: VEP
-    version: 114.2
+    version: 116.3
 
   VARIANT_CLASS:
     description: Variant classification
     source: VEP
-    version: 114.2
+    version: 116.3
 
   SYMBOL_SOURCE:
     description: Source of gene symbol
     source: VEP
-    version: 114.2
+    version: 116.3
 
   HGNC_ID:
     description: HGNC gene identifier
     source: VEP
-    version: 114.2
+    version: 116.3
 
   CANONICAL:
     description: Indicates canonical transcript
     source: VEP
-    version: 114.2
+    version: 116.3
 
   MANE:
     description: Matched Annotation from NCBI and EMBL-EBI flag
     source: VEP
-    version: 114.2
+    version: 116.3
 
   MANE_SELECT:
     description: MANE Select transcript
     source: VEP
-    version: 114.2
+    version: 116.3
 
   MANE_PLUS_CLINICAL:
     description: MANE Plus Clinical transcript
     source: VEP
-    version: 114.2
+    version: 116.3
 
   TSL:
     description: Transcript support level
     source: VEP
-    version: 114.2
+    version: 116.3
 
   APPRIS:
     description: APPRIS annotation indicating whether the transcript is a principal or alternative isoform https://appris.bioinfo.cnio.es/#/
     source: VEP
-    version: 114.2
+    version: 116.3
 
   CCDS:
     description: CCDS transcript identifier
     source: VEP
-    version: 114.2
+    version: 116.3
 
   ENSP:
     description: Ensembl protein identifier
     source: VEP
-    version: 114.2
+    version: 116.3
 
   SWISSPROT:
     description: UniProt Swiss-Prot identifier
     source: VEP
-    version: 114.2
+    version: 116.3
 
   TREMBL:
     description: UniProt TrEMBL identifier
     source: VEP
-    version: 114.2
+    version: 116.3
 
   UNIPARC:
     description: UniParc identifier
     source: VEP
-    version: 114.2
+    version: 116.3
 
   UNIPROT_ISOFORM:
     description: UniProt isoform identifier
     source: VEP
-    version: 114.2
+    version: 116.3
 
   SOURCE:
     description: Annotation source
     source: VEP
-    version: 114.2
+    version: 116.3
 
   GENE_PHENO:
     description: Gene phenotype association
     source: VEP
-    version: 114.2
+    version: 116.3
 
   SIFT:
     description: SIFT prediction score
     source: VEP
-    version: 114.2
+    version: 116.3
 
   PolyPhen:
     description: PolyPhen prediction score
     source: VEP
-    version: 114.2
+    version: 116.3
 
   DOMAINS:
     description: Protein domains overlapping variant
     source: VEP
-    version: 114.2
+    version: 116.3
 
   miRNA:
     description: microRNA annotation
     source: VEP
-    version: 114.2
+    version: 116.3
 
   HGVS_OFFSET:
     description: Offset applied to HGVS notation
     source: VEP
-    version: 114.2
+    version: 116.3
 
   MOTIF_POS:
     description: Position of the variant within the regulatory motif
     source: VEP
-    version: 114.2
+    version: 116.3
 
   HIGH_INF_POS:
     description: Indicates whether the variant falls at a highly informative position in the motif
     source: VEP
-    version: 114.2
+    version: 116.3
 
   MOTIF_SCORE_CHANGE:
     description: Change in motif binding score caused by the variant
     source: VEP
-    version: 114.2
+    version: 116.3
 
   MAX_AF:
     description: Maximum allele frequency observed across all population datasets
     source: VEP
-    version: 114.2
+    version: 116.3
 
   MAX_AF_POPS:
     description: Population in which the maximum allele frequency was observed
     source: VEP
-    version: 114.2
+    version: 116.3
 
   TRANSCRIPTION_FACTORS:
     description: Transcription factors associated with the regulatory motif
     source: VEP
-    version: 114.2
+    version: 116.3
 
   MOTIF_NAME:
     description: Regulatory motif affected
     source: VEP
-    version: 114.2
+    version: 116.3
 
   OriginalContig:
     description: Original contig reported by Manta
@@ -407,32 +407,32 @@ fields:
   AF:
     description: Global allele frequency from population datasets
     source: VEP
-    version: 114.2
+    version: 116.3
 
   AFR_AF:
     description: Allele frequency in African populations (1000G/gnomAD)
     source: gnomAD/1000G
-    version: VEP_114.2
+    version: VEP_116.3
 
   AMR_AF:
     description: Allele frequency in Admixed American populations
     source: gnomAD/1000G
-    version: VEP_114.2
+    version: VEP_116.3
 
   EAS_AF:
     description: Allele frequency in East Asian populations
     source: gnomAD/1000G
-    version: VEP_114.2
+    version: VEP_116.3
 
   EUR_AF:
     description: Allele frequency in European populations
     source: gnomAD/1000G
-    version: VEP_114.2
+    version: VEP_116.3
 
   SAS_AF:
     description: Allele frequency in South Asian populations
     source: gnomAD/1000G
-    version: VEP_114.2
+    version: VEP_116.3
 
   gnomADe_AF:
     description: Allele frequency in gnomAD exomes

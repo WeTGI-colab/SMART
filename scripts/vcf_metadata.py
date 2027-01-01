@@ -38,7 +38,7 @@ HEADER_RE = re.compile(
     r'.*?Description="(?P<description>(?:[^"\\]|\\.)*)"', re.S)
 # VEP writes the subfields of CSQ as a pipe-delimited list inside its own Description
 CSQ_RE = re.compile(r'^##INFO=<ID=CSQ,.*Format: (?P<fields>[^"]+)"')
-# ``##VEP="v114.0" API="v114" time="..." cache="/refs/homo_sapiens_merged/114_GRCh38"``
+# ``##VEP="v116.3" API="v116" time="..." cache="/refs/homo_sapiens_merged/116_GRCh38"``
 VEP_RE = re.compile(r'^##VEP="(?P<version>[^"]+)"(?:.*?cache="(?P<cache>[^"]+)")?')
 # a plugin announces itself as ``##SpliceAI_pred_DS_AG=SpliceAI (v1.3) predicted effect ...``
 PLUGIN_RE = re.compile(r"^##(?P<id>[A-Za-z][\w.]*)=(?P<text>[^<].*)$")

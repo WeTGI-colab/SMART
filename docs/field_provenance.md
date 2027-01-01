@@ -31,7 +31,7 @@ A VCF documents its own fields, and does so for the run that produced them:
 | Written by | What it declares |
 |---|---|
 | the variant caller | one `##INFO`/`##FORMAT` header per field, plus `##source` naming itself |
-| VEP | `##VEP="v114.0" … cache="…"`, and the CSQ field order |
+| VEP | `##VEP="v116.3" … cache="…"`, and the CSQ field order |
 | a VEP custom annotation | one `##INFO` per field, naming **the resource file used in this run** |
 | a VEP plugin | a line of its own, e.g. `##SpliceAI_pred_DS_AG=SpliceAI (v1.3) …` |
 | OncoKB | one `##INFO` per field it adds, and `ONCOKB_DATA_VERSION` per record |

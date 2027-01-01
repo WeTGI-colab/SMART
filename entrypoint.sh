@@ -339,6 +339,19 @@ for path in "${REQUIRED_PATHS[@]}"; do
     [[ ! -e "$path" ]] && { echo "ERROR: Required resource not found: $path"; exit 2; }
 done
 
+# The cache has to be the image's VEP release. VEP reads homo_sapiens_merged/<release>_GRCh38
+# and no other, so a reference directory built for an earlier release passes the check above
+# and then fails inside the annotation step. Same reason as checking the merged directory by
+# name: say so before the run starts.
+VEP_RELEASE="$(vep --help 2>&1 | grep -oP 'ensembl-vep\s*:\s*\K[0-9]+' || true)"
+if [[ -n "$VEP_RELEASE" && ! -d "$VEP_CACHE_DIR/${VEP_RELEASE}_GRCh38" ]]; then
+    echo "ERROR: VEP ${VEP_RELEASE} needs the ${VEP_RELEASE} cache: $VEP_CACHE_DIR/${VEP_RELEASE}_GRCh38 not found."
+    echo "       Present in $VEP_CACHE_DIR: $(ls "$VEP_CACHE_DIR" 2>/dev/null | tr '\n' ' ')"
+    echo "       Download homo_sapiens_merged_vep_${VEP_RELEASE}_GRCh38.tar.gz from Ensembl FTP"
+    echo "       (release-${VEP_RELEASE}/variation/indexed_vep_cache/) and extract it into $VEP_DIR."
+    exit 2
+fi
+
 # -----------------------------------------------------------------------------
 # Reference integrity check
 # -----------------------------------------------------------------------------

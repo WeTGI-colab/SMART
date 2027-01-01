@@ -104,7 +104,7 @@ echo "[INIT] Setting container wrappers"
 
 SAMTOOLS_IMG="docker://quay.io/biocontainers/samtools:1.20--h50ea8bc_0"
 GATK_IMG="docker://broadinstitute/gatk:4.6.0.0"
-VEP_IMG="docker://ensemblorg/ensembl-vep:release_114.0"
+VEP_IMG="docker://ensemblorg/ensembl-vep:release_116.3"
 HTSLIB_IMG="docker://quay.io/biocontainers/htslib:1.21--h566b1c6_1"
 
 SAMTOOLS="apptainer exec --unsquash --bind ${BASE_DIR}:${BASE_DIR} --bind $(pwd):$(pwd) ${SAMTOOLS_IMG} samtools"
@@ -558,15 +558,21 @@ log_step "[STEP 8] VEP cache (homo_sapiens merged, GRCh38)"
 # install the skip below could not fire and the 15 GB download repeated on every run.
 VEP_CACHE_DIR="${REF_ROOT}/homo_sapiens_merged"
 
-VEP_CACHE_TAR="${REF_ROOT}/homo_sapiens_merged_vep_114_GRCh38.tar.gz"
-VEP_CACHE_URL="https://ftp.ensembl.org/pub/release-114/variation/indexed_vep_cache/homo_sapiens_merged_vep_114_GRCh38.tar.gz"
+# The release must match the image's VEP (Dockerfile VEP_VERSION): VEP looks for
+# homo_sapiens_merged/<release>_GRCh38 and will not use another release's cache.
+VEP_CACHE_RELEASE="116"
+VEP_CACHE_TAR="${REF_ROOT}/homo_sapiens_merged_vep_${VEP_CACHE_RELEASE}_GRCh38.tar.gz"
+VEP_CACHE_URL="https://ftp.ensembl.org/pub/release-${VEP_CACHE_RELEASE}/variation/indexed_vep_cache/homo_sapiens_merged_vep_${VEP_CACHE_RELEASE}_GRCh38.tar.gz"
 
-if [[ -d "$VEP_CACHE_DIR" ]] && [[ -n "$(ls -A "$VEP_CACHE_DIR" 2>/dev/null)" ]]; then
-  echo "[SKIP] VEP cache directory already present and non-empty: $VEP_CACHE_DIR"
+# Skip on the versioned directory, not on homo_sapiens_merged/ alone: a reference
+# directory built for an earlier release already has a non-empty homo_sapiens_merged/,
+# so testing that skipped the download and left VEP without the cache it needs.
+if [[ -d "$VEP_CACHE_DIR/${VEP_CACHE_RELEASE}_GRCh38" ]] && [[ -n "$(ls -A "$VEP_CACHE_DIR/${VEP_CACHE_RELEASE}_GRCh38" 2>/dev/null)" ]]; then
+  echo "[SKIP] VEP cache already present and non-empty: $VEP_CACHE_DIR/${VEP_CACHE_RELEASE}_GRCh38"
 else
   # Download with curl (supports resume with -C -, avoids FTP timeout issues)
   if [[ ! -f "$VEP_CACHE_TAR" ]]; then
-    echo "[DL] Downloading VEP cache (~15 GB) — this will take a while..."
+    echo "[DL] Downloading VEP cache (~30 GB) — this will take a while..."
     echo "     If interrupted, re-run the script: curl will resume from where it stopped."
     curl -L --progress-bar -C - -o "$VEP_CACHE_TAR" "$VEP_CACHE_URL"
     echo "[OK] Download complete: $VEP_CACHE_TAR"
@@ -590,16 +596,33 @@ log_step "[STEP 9] VEP Plugins"
 
 PLUGINS_DIR="${REF_ROOT}/Plugins"
 
+# Pinned to the branch that matches the VEP release in the image (Dockerfile VEP_VERSION).
+# An unpinned clone takes whatever the repository's default branch is on the day, which is
+# how a reference directory built for VEP 114 came to hold release/115 plugins.
+VEP_PLUGINS_BRANCH="release/116"
+
+# LOEUF.pm is the exception, and it is taken from release/115 on purpose. From release/116
+# the plugin only accepts Ensembl's re-processed gnomAD v4.1.1 table (it looks for
+# lof.oe_ci.upper in column 94) and refuses the gnomAD v4.1 table STEP 7 installs and
+# verifies, with "ERROR: Missing columns: lof.oe_ci.upper" -- VEP then stops. The two
+# plugin versions differ only in that column index and in their documentation. Moving to
+# v4.1.1 is a data change, not a VEP update: of the 160,582 transcripts the two tables
+# share, 141,134 carry a different LOEUF, and 50,781 v4.1 transcripts are absent from it.
+# That needs its own measured run, so until then the release/115 file is kept.
+LOEUF_PLUGIN_FROM="origin/release/115"
+
 if [[ -d "${PLUGINS_DIR}/.git" ]]; then
   echo "[SKIP] VEP plugins repo already cloned: $PLUGINS_DIR"
+  echo "       Check it is on ${VEP_PLUGINS_BRANCH}: git -C $PLUGINS_DIR status"
 else
   if [[ -d "$PLUGINS_DIR" ]]; then
     echo "[WARN] $PLUGINS_DIR exists but is not a git repo."
     echo "       Remove the directory manually if you want to re-clone, then re-run."
   else
-    echo "[RUN] Cloning Ensembl VEP plugins repository..."
-    git clone https://github.com/Ensembl/VEP_plugins.git "$PLUGINS_DIR"
-    echo "[OK] VEP plugins cloned: $PLUGINS_DIR"
+    echo "[RUN] Cloning Ensembl VEP plugins repository (${VEP_PLUGINS_BRANCH})..."
+    git clone --branch "$VEP_PLUGINS_BRANCH" https://github.com/Ensembl/VEP_plugins.git "$PLUGINS_DIR"
+    git -C "$PLUGINS_DIR" checkout "$LOEUF_PLUGIN_FROM" -- LOEUF.pm
+    echo "[OK] VEP plugins cloned: $PLUGINS_DIR (LOEUF.pm from ${LOEUF_PLUGIN_FROM}, see above)"
   fi
 fi
 

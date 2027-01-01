@@ -134,8 +134,12 @@ class TestTheSpecificClaimsThatDrifted:
         assert m, "Dockerfile no longer pins VEP_VERSION; this test needs updating"
         installed = m.group(1)
         entries = load(path)
+        # Any Ensembl-release-shaped version (three-digit major, e.g. 114.0, 116.3), not
+        # only "114.": a prefix fixed to one release stops guarding anything the day the
+        # pin moves, which is exactly when stale entries appear.
+        vep_like = re.compile(r"^\d{3}\.\d+$")
         wrong = sorted({c for c, e in entries.items()
-                        if str(e.get("version", "")).strip().replace("VEP_", "").startswith("114.")
+                        if vep_like.match(str(e.get("version", "")).strip().replace("VEP_", ""))
                         and str(e.get("version", "")).strip().replace("VEP_", "") != installed})
         assert not wrong, (
             f"{len(wrong)} entr(ies) claim a VEP version other than the installed "

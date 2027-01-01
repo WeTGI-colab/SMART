@@ -7,7 +7,7 @@
 #   Stage 3: Final image with all tools combined
 # ==============================================================================
 
-ARG VEP_VERSION=114.0
+ARG VEP_VERSION=116.3
 ARG GATK_VERSION=4.6.0.0
 # GATK publishes a single-architecture (amd64) image, so this stage stays on amd64 even in
 # an arm64 build. What the final stage takes from it is a Java tree -- the GATK jar plus its
@@ -31,7 +31,7 @@ FROM --platform=${GATK_PLATFORM} broadinstitute/gatk:${GATK_VERSION} AS gatk-bas
 # ==============================================================================
 FROM ubuntu:22.04
 
-ARG VEP_VERSION=114.0
+ARG VEP_VERSION=116.3
 ARG GATK_VERSION=4.6.0.0
 LABEL maintainer="SMART Pipeline Team"
 LABEL description="SMART — Somatic Mutation Annotation and Reporting Tool"

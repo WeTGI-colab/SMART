@@ -44,8 +44,8 @@ Run this once before building or running the Docker container.
 | REVEL | MSSM | bgzip TSV + tabix index |
 | SpliceAI | Illumina BaseSpace | **Manual download required** (see below) |
 | gnomAD constraints (LOEUF) | Google Drive | bgzip TSV + tabix index |
-| VEP cache | Ensembl FTP | `homo_sapiens_merged_vep_114_GRCh38` (~15 GB) |
-| VEP plugins | GitHub | Clones `Ensembl/VEP_plugins` |
+| VEP cache | Ensembl FTP | `homo_sapiens_merged_vep_116_GRCh38` (~30 GB download) |
+| VEP plugins | GitHub | Clones `Ensembl/VEP_plugins`, branch `release/116` (matches the VEP release in the image) |
 | Cancer Hotspots | GitHub | bgzip VCF + tabix index |
 | CADD | Kircher lab | **Optional, opt-in** (`INSTALL_CADD=1`) — very large (~80 GB) |
 

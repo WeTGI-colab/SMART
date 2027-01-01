@@ -15,7 +15,39 @@ what that run did differently from the last published image.
 
 ## [unreleased]
 
-Nothing yet.
+### Changed — Ensembl VEP 114.0 → 116.3 (branch `vep-116`, not yet validated for release)
+
+- `Dockerfile` pins `ARG VEP_VERSION=116.3` (`ensemblorg/ensembl-vep:release_116.3`, the last
+  116 patch release, GitHub tag `release/116.3`, commit `f479099`). It brings 116.1–116.3's
+  fixes, among them "keep custom annotations on 3' shifted alleles" (ClinVar, CIViC, COSMIC and
+  Cancer Hotspots are all `--custom`).
+- The cache is `homo_sapiens_merged/116_GRCh38` (`homo_sapiens_merged_vep_116_GRCh38.tar.gz`,
+  Ensembl FTP `release-116/variation/indexed_vep_cache/`). VEP 116 picks it by its own version,
+  so a reference directory may hold `114_GRCh38` and `116_GRCh38` side by side.
+- VEP plugins: `Ensembl/VEP_plugins` branch `release/116`, **except `LOEUF.pm`, kept from
+  `release/115`**. The release/116 plugin accepts only Ensembl's re-processed gnomAD v4.1.1
+  table and stops VEP on the verified gnomAD v4.1 table SMART uses
+  (`ERROR: Missing columns: lof.oe_ci.upper`). The two plugin versions differ only in that column
+  index and their documentation. Changing the LOEUF data is a separate decision: the v4.1.1 table
+  gives a different LOEUF for 141,134 of the 160,582 transcripts the two share, and lacks 50,781
+  v4.1 transcripts. `utils/get_ref_files.sh` now clones `release/116` (it used to clone the
+  default branch, unpinned) and restores `LOEUF.pm` from `release/115`.
+- Version strings: every Config.yaml copy (`114.0` / `VEP_114.0` → `116.3` / `VEP_116.3`,
+  59 entries each), `create_config/ConfigORIGINAL.yaml` (which still said 114.2), `docs/fields.md`
+  (regenerated with `utils/gen_fields_doc.py`), `README.md`, `docs/SMART_pipeline_metadata.md`,
+  `docs/field_provenance.md`, `create_config/README.md`, `utils/README.md`, `utils/get_ref_files.sh`.
+- `entrypoint.sh` now stops before annotating when `homo_sapiens_merged/<release>_GRCh38` for the
+  image's VEP release is missing. Before, a reference directory holding only `114_GRCh38` passed
+  the existence check and VEP 116 failed inside the annotation step.
+- `utils/get_ref_files.sh` STEP 8 skipped the download whenever `homo_sapiens_merged/` was
+  non-empty, so on an existing 114 install it would never fetch the 116 cache. It now tests the
+  versioned directory.
+- `test_no_entry_claims_a_vep_version_the_image_does_not_install` looked only for versions
+  starting with `114.`, so it would have stopped guarding anything once the pin moved. It now
+  checks every Ensembl-release-shaped version against the Dockerfile pin.
+- Not changed: figures measured on 114.0 (README and `tests/README.md` say so explicitly),
+  `docs/example-output.html` and the verbatim run banner in `docs/SMART_pipeline_metadata.md`,
+  which are outputs of a 114.0 run and must be regenerated from a 116.3 run, not edited.
 
 ## [2.1.2] — 2026-12-19
 

@@ -91,8 +91,8 @@ are conditional as stated.
 
 | Parameter | Value |
 |-----------|-------|
-| Tool | Ensembl VEP v114.0 (the Dockerfile pins `VEP_VERSION=114.0`; the annotated VCF's `##VEP=` header records what actually ran) |
-| Cache | `homo_sapiens_merged/114_GRCh38`, offline. **Merged, not `homo_sapiens/`** — the pipeline runs `--merged`, which reads the merged Ensembl+RefSeq cache and will not find a plain one |
+| Tool | Ensembl VEP v116.3 (the Dockerfile pins `VEP_VERSION=116.3`; the annotated VCF's `##VEP=` header records what actually ran) |
+| Cache | `homo_sapiens_merged/116_GRCh38` (Ensembl release 116), offline. **Merged, not `homo_sapiens/`** — the pipeline runs `--merged`, which reads the merged Ensembl+RefSeq cache and will not find a plain one |
 | Transcript selection | MANE Select / MANE Plus Clinical (preferred); fallback to first transcript |
 | Custom transcript whitelist | User-supplied NM_ accession list |
 | Output format | VCF (uncompressed) |
@@ -200,7 +200,7 @@ run under `tests/verification1/output/`.
 |----------|---------|---------|
 | SMART | 2.1.2 | Somatic variant annotation pipeline |
 | Docker | 29.3.1 | Container runtime |
-| Ensembl VEP | 114.0 | Functional annotation |
+| Ensembl VEP | 116.3 | Functional annotation |
 | GATK | 4.6.0.0 | Coordinate liftover |
 | bcftools | 1.13 | VCF manipulation |
 | SpliceAI | 1.3.1 (on tensorflow-cpu 2.15) | Splice prediction, computed per transcript |
@@ -224,7 +224,7 @@ version that annotated each column is recorded per run in
 |----------|---------------|--------|----------|-----------|
 | GRCh38 reference genome | UCSC hg38 (`liftover/hg38.fa`) | UCSC Genome Browser | Annotation reference, REF check, SpliceAI, liftover target | yes |
 | hg19→hg38 liftover chain | `liftover/hg19ToHg38.over.chain` | UCSC Genome Browser | Coordinate conversion | yes |
-| Ensembl VEP cache | `homo_sapiens_merged/114_GRCh38` | Ensembl FTP | Functional annotation | yes |
+| Ensembl VEP cache | `homo_sapiens_merged/116_GRCh38` | Ensembl FTP (release-116) | Functional annotation | yes |
 | SpliceAI GENCODE annotation | `gencode.v43.annotation.txt.gz` (10 MB) | SpliceAI-lookup reference bundle | `--spliceai compute`: names the transcript each score describes | yes, in compute mode |
 | SpliceAI precomputed scores | `spliceai_scores.raw.{snv,indel}.hg38.vcf.gz` (91 GB) | Illumina BaseSpace | `--spliceai lookup` | yes (checked in both modes) |
 | REVEL scores | `new_tabbed_revel_grch38.tsv.gz` | REVEL website | Missense pathogenicity | yes |

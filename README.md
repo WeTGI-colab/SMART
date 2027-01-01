@@ -63,7 +63,7 @@ SMART (Somatic Mutation Annotation and Reporting Tool) integrates sequential pro
 |------|------|-------------|
 | 1. PASS Filter _(optional)_ | `awk` | Keep only PASS-filtered variants — disable with `--no-pass` |
 | 2. LiftOver _(optional)_ | GATK 4.6 | hg19 → hg38 coordinate conversion — disable with `--no-liftover` |
-| 3. VEP Annotation | Ensembl VEP 114 | Functional annotation with SpliceAI, REVEL, ClinVar, CIViC, CancerHotspots, LOEUF plugins (+ COSMIC, CADD, dbNSFP if provided) |
+| 3. VEP Annotation | Ensembl VEP 116 | Functional annotation with SpliceAI, REVEL, ClinVar, CIViC, CancerHotspots, LOEUF plugins (+ COSMIC, CADD, dbNSFP if provided) |
 | 4. OncoKB Annotation _(optional)_ | oncokb2.0.py | Per-variant clinical annotation via OncoKB REST API (mutations + CNAs). Skipped in VEP-only mode (`--vep-only`, or when no OncoKB token is given), which also stops steps 5–7 |
 | 5. VCF → Table | vcf2table.py | Transcript-prioritised CSV with all VEP + OncoKB fields |
 | 6. MAF Annotation | MafAnnotator | OncoKB MafAnnotator for standardised MAF output |
@@ -109,7 +109,7 @@ This logic applies to both SNV/indel and CNA variants, ensuring consistent gene 
 | Tool | Version | Purpose |
 |------|---------|---------|
 | GATK | 4.6.0.0 | LiftOver (hg19 → hg38) |
-| Ensembl VEP | 114.0 | Functional annotation |
+| Ensembl VEP | 116.3 | Functional annotation |
 | SpliceAI plugin | 1.3 | Splice-site impact prediction |
 | REVEL plugin | 1.3 | Missense pathogenicity scoring |
 | CADD plugin | v1.7 | Genome-wide deleteriousness scoring (optional — score files not shipped) |
@@ -120,6 +120,7 @@ This logic applies to both SNV/indel and CNA variants, ensuring consistent gene 
 
 > **The container ships only _software_ — the annotation tools and the pipeline scripts. It contains neither the annotation databases nor the VEP plugin modules.**
 > The plugin `.pm` files are read from `REF_DIR/Plugins` at runtime, so that directory has to be present in the reference tree you mount; a run without it stops with `ERROR: Required resource not found`.
+> Use the `release/116` branch of `Ensembl/VEP_plugins` to match VEP 116.3, with one exception: keep `LOEUF.pm` from `release/115`. The release/116 `LOEUF.pm` only accepts Ensembl's gnomAD v4.1.1 table and stops VEP on the gnomAD v4.1 table SMART uses (`ERROR: Missing columns: lof.oe_ci.upper`). `utils/get_ref_files.sh` sets this up; for an existing clone: `git -C REF_DIR/Plugins fetch && git -C REF_DIR/Plugins checkout release/116 && git -C REF_DIR/Plugins checkout origin/release/115 -- LOEUF.pm`.
 > The reference/annotation data (VEP cache, ClinVar, CIViC, COSMIC, SpliceAI, REVEL, CADD, dbNSFP, gnomAD constraints, Cancer Hotspots, liftover chain + genome) are large, separately-licensed datasets that you download once and provide at runtime via the mounted reference directory — see [Reference Files Setup](#reference-files-setup). This keeps the image small and lets each database be updated independently of the SMART code.
 
 ---
@@ -141,7 +142,7 @@ SMART expects a reference directory with the following structure:
 ├── liftover/
 │   ├── hg19ToHg38.over.chain       # UCSC chain file
 │   └── hg38.fa                      # GRCh38 reference genome + .fai + .dict
-├── Plugins/                         # VEP plugin files (SpliceAI.pm, REVEL.pm, LOEUF.pm)
+├── Plugins/                         # VEP_plugins release/116 (LOEUF.pm from release/115, see above)
 ├── SpliceAI/                        # REQUIRED in both --spliceai modes (91 GB)
 │   ├── spliceai_scores.raw.snv.hg38.vcf.gz      (+.tbi)
 │   └── spliceai_scores.raw.indel.hg38.vcf.gz    (+.tbi)
@@ -169,7 +170,7 @@ SMART expects a reference directory with the following structure:
 │   └── dbNSFP5.0a_grch38.smart.gz               (+.tbi)
 └── homo_sapiens_merged/            # VEP cache directory -- the MERGED cache, because
                                      # the pipeline runs vep with --merged
-    └── 114_GRCh38/
+    └── 116_GRCh38/
 ```
 
 All reference files can be downloaded using the provided `utils/get_ref_files.sh` script (see [utils/README.md](utils/README.md)).
@@ -773,12 +774,12 @@ docker run --rm --entrypoint cat monkiky/smart:latest /opt/smart/VERSION
 | SMART | see `VERSION` |
 | VCF format | 4.2 |
 | GATK LiftoverVcf | 4.6.0.0 |
-| Ensembl VEP | 114.0 |
+| Ensembl VEP | 116.3 |
 | OncoKB API | v1.7.0 |
 | SpliceAI | 1.3 |
 | REVEL | 1.3 |
 | CIViC | nightly |
-| Reference genome | GRCh38 (Homo sapiens 114) |
+| Reference genome | GRCh38 (Homo sapiens 116) |
 
 ---
 
@@ -857,9 +858,9 @@ Check that your `--ref-dir` volume mount is correct and the expected subdirector
 VEP annotation can be memory-intensive. Adjust the memory limit in `docker-compose.yml` under `deploy.resources.limits.memory`, or pass `--memory=32g` to `docker run`.
 
 **VEP cache missing**
-The VEP cache (`homo_sapiens_merged/114_GRCh38/`) must exist inside your ref-dir. It must be the
+The VEP cache (`homo_sapiens_merged/116_GRCh38/`) must exist inside your ref-dir. It must be the
 **merged** cache -- the pipeline runs `vep ... --merged`, so the plain `homo_sapiens/` cache will not
-satisfy it. Download `homo_sapiens_merged_vep_114_GRCh38.tar.gz` from Ensembl FTP and extract.
+satisfy it. Download `homo_sapiens_merged_vep_116_GRCh38.tar.gz` from Ensembl FTP (release-116, `variation/indexed_vep_cache/`) and extract.
 
 **Permission errors on output files**
 The container runs as root by default. To match your host user:

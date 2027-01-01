@@ -27,7 +27,7 @@ fields:
   HGVSp:
     description: The HGVS protein sequence name
     source: VEP
-    version: 114.0
+    version: 116.3
 ```
 
 | Property | Description |
@@ -176,7 +176,7 @@ No column list has to be supplied: `fnmatch` resolves the pattern against whatev
 
 | Source | Version used | Fields prefixed with |
 |---|---|---|
-| VEP (Ensembl Variant Effect Predictor) | 114.0 | *(VEP standard fields)* |
+| VEP (Ensembl Variant Effect Predictor) | 116.3 | *(VEP standard fields)* |
 | ClinVar | ClinVar_2024-12 | `ClinVar_` |
 | CIViC | CIViC_v3.6 | `CIViC_` |
 | OncoKB | See `ONCOKB_DATA_VERSION` column | `ONCOKB_`, `ONCOKB_DIAG_*`, `ONCOKB_TX_*` |
